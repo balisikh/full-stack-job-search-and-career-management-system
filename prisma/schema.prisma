@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ApplicationStatus {
+  SAVED
+  APPLIED
+  SCREENING
+  INTERVIEWING
+  OFFER
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum GoalType {
+  APPLICATIONS_SUBMITTED
+  INTERVIEWS_COMPLETED
+  CUSTOM
+}
+
+enum GoalPeriod {
+  WEEKLY
+  MONTHLY
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  accounts      Account[]
+  sessions      Session[]
+
+  profile        Profile?
+  companies      Company[]
+  contacts       Contact[]
+  applications   Application[]
+  goals          Goal[]
+  resumeVersions ResumeVersion[]
+  reminders      Reminder[]
+  notes          Note[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  headline    String?
+  summary     String?  @db.Text
+  linkedInUrl String?
+  githubUrl   String?
+  websiteUrl  String?
+  skills      String[] @default([])
+  targetRoles String[] @default([])
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Company {
+  id      String  @id @default(cuid())
+  userId  String
+  name    String
+  website String?
+  notes   String? @db.Text
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contacts     Contact[]
+  applications Application[]
+  noteRecords  Note[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Contact {
+  id        String  @id @default(cuid())
+  userId    String
+  companyId String?
+  name      String
+  email     String?
+  phone     String?
+  role      String?
+  notes     String? @db.Text
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  noteRecords Note[]
+  reminders   Reminder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model ResumeVersion {
+  id       String  @id @default(cuid())
+  userId   String
+  name     String
+  content  String  @db.Text
+  isActive Boolean @default(false)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Application {
+  id              String            @id @default(cuid())
+  userId          String
+  companyId       String
+  resumeVersionId String?
+  title           String
+  description     String?           @db.Text
+  jobUrl          String?
+  location        String?
+  salaryNotes     String?
+  status          ApplicationStatus @default(SAVED)
+  appliedAt       DateTime?
+  followUpAt      DateTime?
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  resumeVersion ResumeVersion? @relation(fields: [resumeVersionId], references: [id], onDelete: SetNull)
+  statusChanges StatusChange[]
+  interviews    Interview[]
+  noteRecords   Note[]
+  reminders     Reminder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([userId, status])
+}
+
+model StatusChange {
+  id            String            @id @default(cuid())
+  applicationId String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  changedAt     DateTime          @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+}
+
+model Interview {
+  id            String   @id @default(cuid())
+  applicationId String
+  scheduledAt   DateTime
+  type          String?
+  notes         String?  @db.Text
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([applicationId])
+}
+
+model Note {
+  id            String  @id @default(cuid())
+  userId        String
+  applicationId String?
+  companyId     String?
+  contactId     String?
+  body          String  @db.Text
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  company     Company?     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  contact     Contact?     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Goal {
+  id           String     @id @default(cuid())
+  userId       String
+  type         GoalType
+  period       GoalPeriod
+  targetCount  Int
+  customLabel  String?
+  manualCount  Int        @default(0)
+  periodStart  DateTime
+  periodEnd    DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Reminder {
+  id            String    @id @default(cuid())
+  userId        String
+  title         String
+  dueAt         DateTime
+  done          Boolean   @default(false)
+  applicationId String?
+  contactId     String?
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  contact     Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([userId, dueAt])
+}

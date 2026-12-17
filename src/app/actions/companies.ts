@@ -1,0 +1,66 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { requireUser } from "@/lib/authz";
+
+const companySchema = z.object({
+  name: z.string().min(1).max(200),
+  website: z.string().url().optional().or(z.literal("")),
+  notes: z.string().optional(),
+});
+
+export async function createCompany(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  const parsed = companySchema.safeParse({
+    name: formData.get("name"),
+    website: formData.get("website") || "",
+    notes: formData.get("notes") || undefined,
+  });
+  if (!parsed.success) return;
+
+  try {
+    await prisma.company.create({
+      data: {
+        userId: user.id,
+        name: parsed.data.name.trim(),
+        website: parsed.data.website || null,
+        notes: parsed.data.notes?.trim() || null,
+      },
+    });
+  } catch {
+    return;
+  }
+
+  revalidatePath("/companies");
+}
+
+export async function updateCompany(id: string, formData: FormData) {
+  const user = await requireUser();
+  const existing = await prisma.company.findFirst({ where: { id, userId: user.id } });
+  if (!existing) return { error: "Company not found." };
+
+  const parsed = companySchema.safeParse({
+    name: formData.get("name"),
+    website: formData.get("website") || "",
+    notes: formData.get("notes") || undefined,
+  });
+  if (!parsed.success) return { error: "Invalid company data." };
+
+  try {
+    await prisma.company.update({
+      where: { id },
+      data: {
+        name: parsed.data.name.trim(),
+        website: parsed.data.website || null,
+        notes: parsed.data.notes?.trim() || null,
+      },
+    });
+  } catch {
+    return { error: "A company with this name already exists." };
+  }
+
+  revalidatePath("/companies");
+  return { success: true };
+}
