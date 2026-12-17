@@ -76,11 +76,11 @@ render_header($application['title'], 'applications');
                 <input type="hidden" name="action" value="details">
                 <input type="hidden" name="application_id" value="<?= $applicationId ?>">
                 <div class="col-md-4">
-                    <label class="form-label" for="salary_expected">Expected</label>
+                    <label class="form-label" for="salary_expected">Expected (£)</label>
                     <input class="form-control" id="salary_expected" name="salary_expected" type="number" min="0" step="1" value="<?= e($application['salary_expected']) ?>">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label" for="salary_offered">Offered</label>
+                    <label class="form-label" for="salary_offered">Offered (£)</label>
                     <input class="form-control" id="salary_offered" name="salary_offered" type="number" min="0" step="1" value="<?= e($application['salary_offered']) ?>">
                 </div>
                 <div class="col-md-4">

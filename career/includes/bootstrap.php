@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+date_default_timezone_set('Europe/London');
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
@@ -167,13 +169,19 @@ function one_row(string $sql, array $params = []): ?array
     return $row === false ? null : $row;
 }
 
-function money(?string $amount, string $currency = 'USD'): string
+function money(?string $amount, string $currency = 'GBP'): string
 {
     if ($amount === null || $amount === '') {
         return '—';
     }
 
-    return $currency . ' ' . number_format((float) $amount, 0);
+    $formatted = number_format((float) $amount, 0);
+    return match (strtoupper($currency)) {
+        'GBP' => '£' . $formatted,
+        'EUR' => '€' . $formatted,
+        'USD' => '$' . $formatted,
+        default => strtoupper($currency) . ' ' . $formatted,
+    };
 }
 
 function fmt_dt(?string $value): string
@@ -183,7 +191,7 @@ function fmt_dt(?string $value): string
     }
 
     $time = strtotime($value);
-    return $time === false ? '—' : date('M j, Y g:i A', $time);
+    return $time === false ? '—' : date('j M Y, H:i', $time);
 }
 
 function dt_local(?string $value): string

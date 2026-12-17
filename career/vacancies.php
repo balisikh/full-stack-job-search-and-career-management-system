@@ -54,11 +54,11 @@ render_header('Vacancies', 'vacancies');
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
             <input class="form-control" name="title" placeholder="Job title" required>
             <input class="form-control" name="company_name" placeholder="Company" required>
-            <input class="form-control" name="location" placeholder="Location">
+            <input class="form-control" name="location" placeholder="London, Manchester, or Remote">
             <input class="form-control" name="job_url" type="url" placeholder="https://">
             <div class="row g-2">
-                <div class="col"><input class="form-control" name="salary_min" type="number" min="0" placeholder="Min salary"></div>
-                <div class="col"><input class="form-control" name="salary_max" type="number" min="0" placeholder="Max salary"></div>
+                <div class="col"><input class="form-control" name="salary_min" type="number" min="0" placeholder="Min salary (£)"></div>
+                <div class="col"><input class="form-control" name="salary_max" type="number" min="0" placeholder="Max salary (£)"></div>
             </div>
             <textarea class="form-control" name="description" rows="4" placeholder="Description"></textarea>
             <button class="btn btn-dark" type="submit">Save vacancy</button>

@@ -1,6 +1,6 @@
 # Job Search & Career Management System
 
-A candidate-side workspace for running a job search. Each account tracks vacancies, applications, companies, HR contacts, interview preparation, dates, follow-ups, assessment deadlines, salary, notes, and documents.
+A candidate-side workspace for a job search in the United Kingdom. Salaries are in pounds, and dates and times use UK formatting in the Europe/London timezone. Each account tracks vacancies, applications, companies, HR contacts, interview preparation, dates, follow-ups, assessment deadlines, salary, notes, and documents.
 
 ## What you can do
 

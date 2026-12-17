@@ -61,7 +61,7 @@ render_header('Dashboard', 'dashboard');
 ?>
 <div class="page-head">
     <div>
-        <p class="eyebrow">Candidate workspace</p>
+        <p class="eyebrow">United Kingdom</p>
         <h1>Your search, in one pipeline</h1>
     </div>
     <a class="btn btn-dark" href="applications.php">Track a job</a>

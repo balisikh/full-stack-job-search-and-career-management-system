@@ -16,32 +16,41 @@ function render_header(string $title, string $active = ''): void
     ];
     ?>
     <!DOCTYPE html>
-    <html lang="en">
+    <html lang="en-GB">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?= e($title) ?> · Job Search &amp; Career Management</title>
+        <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="assets/css/app.css">
     </head>
     <body>
-    <nav class="navbar navbar-expand-lg navbar-dark app-nav">
+    <nav class="navbar navbar-expand-lg sticky-top app-nav">
         <div class="container-xl">
-            <a class="navbar-brand" href="index.php">Job Search</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <a class="navbar-brand" href="index.php">
+                <img src="assets/img/logo.svg" width="36" height="36" alt="">
+                <span class="brand-text">
+                    <strong>Job Search</strong>
+                    <small>United Kingdom</small>
+                </span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Open menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="nav">
-                <ul class="navbar-nav me-auto">
+                <ul class="navbar-nav mx-auto">
                     <?php foreach ($items as $key => [$href, $label]): ?>
                         <li class="nav-item">
-                            <a class="nav-link <?= $active === $key ? 'active' : '' ?>" href="<?= e($href) ?>"><?= e($label) ?></a>
+                            <a class="nav-link <?= $active === $key ? 'active' : '' ?>" href="<?= e($href) ?>" <?= $active === $key ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
                         </li>
                     <?php endforeach; ?>
                 </ul>
                 <?php if ($user): ?>
-                    <span class="navbar-text me-3"><?= e($user['name']) ?></span>
-                    <a class="btn btn-outline-light btn-sm" href="logout.php">Sign out</a>
+                    <div class="nav-user">
+                        <span class="user-chip"><?= e($user['name']) ?></span>
+                        <a class="sign-out" href="logout.php">Sign out</a>
+                    </div>
                 <?php endif; ?>
             </div>
         </div>
@@ -70,18 +79,22 @@ function render_auth_page(string $title, string $body): void
 {
     ?>
     <!DOCTYPE html>
-    <html lang="en">
+    <html lang="en-GB">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?= e($title) ?> · Job Search &amp; Career Management</title>
+        <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="assets/css/app.css">
     </head>
     <body class="auth-body">
     <main class="auth-card card">
         <div class="card-body">
-            <p class="eyebrow">Job Search &amp; Career Management</p>
+            <a class="auth-brand" href="login.php">
+                <img src="assets/img/logo.svg" width="44" height="44" alt="">
+                <span>Job Search <small>United Kingdom</small></span>
+            </a>
             <?= $body ?>
         </div>
     </main>

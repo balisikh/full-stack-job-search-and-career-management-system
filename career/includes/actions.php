@@ -41,7 +41,7 @@ function create_vacancy(int $userId, array $input): int
         trim((string) ($input['location'] ?? '')) ?: null,
         nullable_decimal($input['salary_min'] ?? null),
         nullable_decimal($input['salary_max'] ?? null),
-        strtoupper(substr(trim((string) ($input['salary_currency'] ?? 'USD')), 0, 3)) ?: 'USD',
+        strtoupper(substr(trim((string) ($input['salary_currency'] ?? 'GBP')), 0, 3)) ?: 'GBP',
         trim((string) ($input['job_url'] ?? '')) ?: null,
         trim((string) ($input['description'] ?? '')) ?: null,
     ]);
@@ -126,7 +126,7 @@ function save_application_details(int $userId, int $applicationId, array $input)
     $statement->execute([
         nullable_decimal($input['salary_expected'] ?? null),
         nullable_decimal($input['salary_offered'] ?? null),
-        strtoupper(substr(trim((string) ($input['salary_currency'] ?? 'USD')), 0, 3)) ?: 'USD',
+        strtoupper(substr(trim((string) ($input['salary_currency'] ?? 'GBP')), 0, 3)) ?: 'GBP',
         parse_dt($input['follow_up_at'] ?? null),
         parse_dt($input['assessment_deadline'] ?? null),
         trim((string) ($input['interview_prep'] ?? '')) ?: null,

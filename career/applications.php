@@ -73,10 +73,10 @@ render_header('Applications', 'applications');
         </div>
         <div class="col-md-3">
             <label class="form-label" for="location">Location</label>
-            <input class="form-control" id="location" name="location">
+            <input class="form-control" id="location" name="location" placeholder="London">
         </div>
         <div class="col-md-3">
-            <label class="form-label" for="salary_expected">Expected salary</label>
+            <label class="form-label" for="salary_expected">Expected salary (£)</label>
             <input class="form-control" id="salary_expected" name="salary_expected" type="number" min="0" step="1">
         </div>
         <div class="col-md-3">

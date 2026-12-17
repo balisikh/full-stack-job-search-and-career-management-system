@@ -43,16 +43,16 @@ if (!$user) {
     $userId = (int) $pdo->lastInsertId();
 
     $pdo->prepare('INSERT INTO companies (user_id, name, website, location) VALUES (?, ?, ?, ?)')
-        ->execute([$userId, 'Northwind Labs', 'https://example.com', 'Remote']);
+        ->execute([$userId, 'Bramble Digital', 'https://example.co.uk', 'London']);
     $companyId = (int) $pdo->lastInsertId();
 
-    $pdo->prepare('INSERT INTO contacts (user_id, company_id, name, role_title, email) VALUES (?, ?, ?, ?, ?)')
-        ->execute([$userId, $companyId, 'Priya Shah', 'Recruiter', 'priya@example.com']);
+    $pdo->prepare('INSERT INTO contacts (user_id, company_id, name, role_title, email, phone) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$userId, $companyId, 'Jordan Hale', 'Talent partner', 'jordan@example.co.uk', '020 7946 0018']);
 
     $pdo->prepare(
         'INSERT INTO vacancies (user_id, company_id, title, location, salary_min, salary_max, salary_currency, description)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    )->execute([$userId, $companyId, 'Product Engineer', 'Remote', 140000, 170000, 'USD', 'Build the candidate workspace and talk with customers.']);
+    )->execute([$userId, $companyId, 'Product Engineer', 'London', 65000, 80000, 'GBP', 'Build the hiring workspace and speak with teams across the UK.']);
     $vacancyId = (int) $pdo->lastInsertId();
 
     $followUp = (new DateTime('+2 days 10:00'))->format('Y-m-d H:i:s');
@@ -65,23 +65,29 @@ if (!$user) {
         $userId,
         $vacancyId,
         'interview',
-        155000,
-        'USD',
+        72000,
+        'GBP',
         $followUp,
         $assessment,
-        'Review the product brief, prepare a pipeline story, and write two questions about the team.',
+        'Review the role brief, prepare a pipeline story, and write two questions about the London team.',
     ]);
     $applicationId = (int) $pdo->lastInsertId();
 
     $interviewAt = (new DateTime('+3 days 15:00'))->format('Y-m-d H:i:s');
     $pdo->prepare('INSERT INTO interviews (application_id, scheduled_at, interview_type, prep_notes) VALUES (?, ?, ?, ?)')
-        ->execute([$applicationId, $interviewAt, 'Video', 'Walk through a recent project for 10 minutes.']);
+        ->execute([$applicationId, $interviewAt, 'Video call', 'Walk through a recent project for 10 minutes.']);
     $pdo->prepare('INSERT INTO notes (user_id, application_id, body) VALUES (?, ?, ?)')
-        ->execute([$userId, $applicationId, 'Recruiter asked for a short portfolio walkthrough.']);
+        ->execute([$userId, $applicationId, 'Talent partner asked for a short portfolio walkthrough.']);
 
     echo "Seeded {$email} / demo12345\n";
 } else {
     echo "Demo account already exists.\n";
 }
 
-echo "MySQL schema career_app is ready.\n";
+$pdo->exec("ALTER TABLE vacancies MODIFY salary_currency CHAR(3) NOT NULL DEFAULT 'GBP'");
+$pdo->exec("ALTER TABLE applications MODIFY salary_currency CHAR(3) NOT NULL DEFAULT 'GBP'");
+$pdo->exec("UPDATE vacancies SET salary_currency = 'GBP', salary_min = 65000, salary_max = 80000, location = 'London' WHERE salary_currency = 'USD'");
+$pdo->exec("UPDATE applications SET salary_currency = 'GBP', salary_expected = CASE WHEN salary_expected >= 100000 THEN 72000 ELSE salary_expected END WHERE salary_currency = 'USD'");
+$pdo->exec("UPDATE companies SET name = 'Bramble Digital', location = 'London', website = 'https://example.co.uk' WHERE name = 'Northwind Labs'");
+
+echo "MySQL schema career_app is ready for the UK.\n";

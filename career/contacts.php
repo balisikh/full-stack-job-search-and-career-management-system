@@ -73,7 +73,7 @@ render_header('Contacts', 'contacts');
             </select>
             <input class="form-control" name="role_title" placeholder="Role, such as Recruiter">
             <input class="form-control" name="email" type="email" placeholder="Email">
-            <input class="form-control" name="phone" placeholder="Phone">
+            <input class="form-control" name="phone" placeholder="020 7946 0018">
             <textarea class="form-control" name="notes" rows="3" placeholder="Notes"></textarea>
             <button class="btn btn-dark" type="submit">Save contact</button>
         </form>
