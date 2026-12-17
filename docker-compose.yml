@@ -22,6 +22,7 @@ services:
     volumes:
       - career_mysql:/var/lib/mysql
       - ./php/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./sql/career.sql:/docker-entrypoint-initdb.d/02-career.sql
 
 volumes:
   career_pg:

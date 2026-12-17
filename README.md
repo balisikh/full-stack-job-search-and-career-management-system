@@ -1,72 +1,53 @@
-# Career Compass
+# Job Search & Career Management System
 
-Multi-user job search and career management system. Each account tracks applications, companies, contacts, interviews, goals, reminders, and a personal career profile.
+A candidate-side workspace for running a job search. Each account tracks vacancies, applications, companies, HR contacts, interview preparation, dates, follow-ups, assessment deadlines, salary, notes, and documents.
+
+## What you can do
+
+- Track applications on a kanban pipeline and in a searchable list
+- Save job vacancies, then start an application from one
+- Move stages with drag and drop
+- Record interview dates and preparation notes
+- Set follow-ups and assessment deadlines on a calendar
+- Compare posted, expected, and offered salary
+- Keep recruiter and HR contact details
+- Attach notes and documents
+- Review application statistics on the dashboard
+
+Search, stage changes, notes, interviews, documents, and the calendar use AJAX.
 
 ## Stack
-
-The signed-in career app uses:
-
-- Next.js (App Router), TypeScript, Tailwind, shadcn/ui
-- PostgreSQL, Prisma
-- Auth.js (email/password)
-- Git and GitHub
-
-The Tools page also uses:
 
 - HTML5, CSS3, and JavaScript
 - jQuery and AJAX
 - Bootstrap 5
 - PHP and MySQL
+- Git and GitHub
 
-## Local setup
+## Run it
 
-1. Copy environment variables:
-
-```bash
-cp .env.example .env
-```
-
-2. Start PostgreSQL:
+1. Start MySQL:
 
 ```bash
-docker compose up -d
+docker compose up -d mysql
 ```
 
-3. Push the schema and seed a demo user:
+2. Create the schema and demo account:
 
 ```bash
-npx prisma db push
-npx tsx prisma/seed.ts
+php career/setup.php
 ```
 
-4. Run the app:
+3. Start the site:
 
 ```bash
-npm run dev
+php -S localhost:8080 -t career
 ```
 
-5. Optional: run the PHP tools API so the Tools page can read and write MySQL:
+Open http://localhost:8080. Demo login: `demo@example.com` / `demo12345`.
 
-```bash
-npm run tools-api
-```
+`npm run career` starts the same PHP server. Uploaded documents are stored in `storage/uploads` and are not committed.
 
-Open [http://localhost:3000](http://localhost:3000). Demo login: `demo@example.com` / `demo12345`. The tool list is at [http://localhost:3000/tools.html](http://localhost:3000/tools.html).
+## Earlier Next.js interface
 
-## Environment
-
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `AUTH_SECRET` | Session signing secret (`openssl rand -base64 32`) |
-| `OPENAI_API_KEY` | Optional; improves paste-to-form job parsing |
-| `PHP_TOOLS_URL` | PHP tools endpoint used by AJAX |
-| `MYSQL_*` | MySQL connection for the PHP tools API |
-
-## Scripts
-
-- `npm run dev` — development server
-- `npm run tools-api` — PHP server for the MySQL tools list
-- `npm run build` — production build
-- `npm test` — parser unit tests
-- `npx prisma studio` — browse data
+The repository also contains a Next.js and PostgreSQL interface from the first build. The candidate system above is the PHP and MySQL application in `career/`.
