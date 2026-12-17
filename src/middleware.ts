@@ -5,8 +5,13 @@ export default auth((req) => {
   const isLoggedIn = !!req.auth;
   const { pathname } = req.nextUrl;
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const isPublicTool =
+    pathname === "/tools.html" ||
+    pathname === "/api/tools" ||
+    pathname.startsWith("/css/") ||
+    pathname.startsWith("/js/");
 
-  if (!isLoggedIn && !isAuthPage && !pathname.startsWith("/api/auth")) {
+  if (!isLoggedIn && !isAuthPage && !pathname.startsWith("/api/auth") && !isPublicTool) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

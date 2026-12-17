@@ -10,5 +10,19 @@ services:
     volumes:
       - career_pg:/var/lib/postgresql/data
 
+  mysql:
+    image: mysql:8
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: career
+      MYSQL_DATABASE: career_tools
+      MYSQL_USER: career
+      MYSQL_PASSWORD: career
+    volumes:
+      - career_mysql:/var/lib/mysql
+      - ./php/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+
 volumes:
   career_pg:
+  career_mysql:

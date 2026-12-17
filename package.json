@@ -10,6 +10,7 @@
     "test": "vitest run",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "tools-api": "php -S localhost:8080 -t php/public",
     "postinstall": "prisma generate"
   },
   "prisma": {

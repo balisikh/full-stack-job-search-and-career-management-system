@@ -12,6 +12,7 @@ const nav = [
   { href: "/profile", label: "Profile" },
   { href: "/goals", label: "Goals" },
   { href: "/reminders", label: "Reminders" },
+  { href: "/tools.html", label: "Tools" },
 ];
 
 export function AppNav() {
