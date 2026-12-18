@@ -1,0 +1,13 @@
+.git
+node_modules
+.next
+.env
+.env.*
+!.env.example
+.agents
+.claude
+.cursor
+.devin
+storage/uploads/*
+!storage/uploads/.gitkeep
+*.log
