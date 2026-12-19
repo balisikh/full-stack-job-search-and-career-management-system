@@ -2,14 +2,26 @@ import Link from "next/link";
 import { startOfWeek, addDays } from "date-fns";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import type { ApplicationStatus } from "@prisma/client";
+import { Bookmark, PhoneCall, Send, Trophy, Users, type LucideIcon } from "lucide-react";
 import {
   ACTIVE_PIPELINE_STATUSES,
   APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUS_STYLES,
 } from "@/lib/constants";
 import { computeGoalProgress } from "@/lib/goals";
+import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+
+const STAT_ICONS: Partial<Record<ApplicationStatus, LucideIcon>> = {
+  SAVED: Bookmark,
+  APPLIED: Send,
+  SCREENING: PhoneCall,
+  INTERVIEWING: Users,
+  OFFER: Trophy,
+};
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -73,24 +85,36 @@ export default async function DashboardPage() {
         description="Pipeline health, goals, and what’s due next."
       />
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
         {ACTIVE_PIPELINE_STATUSES.map((status) => {
           const count =
             pipelineCounts.find((row) => row.status === status)?._count._all ?? 0;
+          const Icon = STAT_ICONS[status] ?? Bookmark;
+          const styles = APPLICATION_STATUS_STYLES[status];
           return (
-            <Card key={status}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
+            <li key={status}>
+              <Link
+                href="/applications"
+                className={cn(
+                  "flex h-full flex-col gap-3 rounded-xl border border-l-4 bg-card p-4 shadow-xs transition-shadow hover:shadow-md",
+                  styles.accent,
+                )}
+              >
+                <span className="flex items-center justify-between text-sm font-medium text-muted-foreground">
                   {APPLICATION_STATUS_LABELS[status]}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-semibold">{count}</p>
-              </CardContent>
-            </Card>
+                  <span
+                    aria-hidden="true"
+                    className={cn("flex size-8 items-center justify-center rounded-lg", styles.badge)}
+                  >
+                    <Icon className="size-4" />
+                  </span>
+                </span>
+                <span className="text-4xl font-bold tracking-tight tabular-nums">{count}</span>
+              </Link>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

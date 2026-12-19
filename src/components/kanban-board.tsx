@@ -1,16 +1,15 @@
 "use client";
 
+import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import type { ApplicationStatus } from "@prisma/client";
 import { updateApplicationStatus } from "@/app/actions/applications";
 import {
   APPLICATION_STATUSES,
   APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUS_STYLES,
 } from "@/lib/constants";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
 
 export type KanbanApplication = {
   id: string;
@@ -20,45 +19,110 @@ export type KanbanApplication = {
 };
 
 export function KanbanBoard({ applications }: { applications: KanbanApplication[] }) {
+  const [isPending, startTransition] = useTransition();
+  const [optimistic, moveOptimistic] = useOptimistic(
+    applications,
+    (state, move: { id: string; status: ApplicationStatus }) =>
+      state.map((a) => (a.id === move.id ? { ...a, status: move.status } : a)),
+  );
+  const [dropTarget, setDropTarget] = useState<ApplicationStatus | null>(null);
+
+  function move(id: string, status: ApplicationStatus) {
+    const current = optimistic.find((a) => a.id === id);
+    if (!current || current.status === status) return;
+    startTransition(async () => {
+      moveOptimistic({ id, status });
+      await updateApplicationStatus(id, status);
+    });
+  }
+
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div
+      aria-busy={isPending}
+      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+    >
       {APPLICATION_STATUSES.map((status) => {
-        const column = applications.filter((a) => a.status === status);
+        const column = optimistic.filter((a) => a.status === status);
+        const styles = APPLICATION_STATUS_STYLES[status];
         return (
-          <Card key={status} className="flex flex-col">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center justify-between text-sm font-medium">
+          <section
+            key={status}
+            aria-labelledby={`col-${status}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDropTarget(status);
+            }}
+            onDragLeave={() => setDropTarget((t) => (t === status ? null : t))}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDropTarget(null);
+              move(e.dataTransfer.getData("text/plain"), status);
+            }}
+            className={cn(
+              "flex flex-col rounded-xl border bg-card p-3 shadow-xs transition-colors",
+              dropTarget === status && "border-primary bg-accent/50",
+            )}
+          >
+            <h3
+              id={`col-${status}`}
+              className="mb-3 flex items-center justify-between gap-2 text-sm font-semibold"
+            >
+              <span className="flex items-center gap-2">
+                <span aria-hidden="true" className={cn("size-2.5 rounded-full", styles.dot)} />
                 {APPLICATION_STATUS_LABELS[status]}
-                <Badge variant="secondary">{column.length}</Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex-1 pt-0">
-              <ScrollArea className="h-[420px] pr-2">
-                <ul className="space-y-2">
-                  {column.map((app) => (
-                    <li key={app.id} className="rounded-md border bg-background p-3">
-                      <Link
-                        href={`/applications/${app.id}`}
-                        className="font-medium hover:underline"
+              </span>
+              <span
+                className={cn("rounded-full px-2 py-0.5 text-xs font-medium", styles.badge)}
+              >
+                {column.length}
+              </span>
+            </h3>
+            {column.length === 0 ? (
+              <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                Drag an application here
+              </p>
+            ) : (
+              <ul className="max-h-[28rem] space-y-2 overflow-y-auto">
+                {column.map((app) => (
+                  <li
+                    key={app.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", app.id);
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                    className={cn(
+                      "cursor-grab rounded-lg border border-l-4 bg-background p-3 shadow-xs transition-shadow hover:shadow-md active:cursor-grabbing",
+                      styles.accent,
+                    )}
+                  >
+                    <Link
+                      href={`/applications/${app.id}`}
+                      className="font-medium leading-snug hover:underline"
+                    >
+                      {app.title}
+                    </Link>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{app.company.name}</p>
+                    <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                      Move to
+                      <select
+                        value={app.status}
+                        onChange={(e) => move(app.id, e.target.value as ApplicationStatus)}
+                        aria-label={`Move ${app.title} to stage`}
+                        className="h-8 flex-1 rounded-md border border-input bg-background px-2 text-xs text-foreground"
                       >
-                        {app.title}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">{app.company.name}</p>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {APPLICATION_STATUSES.filter((s) => s !== status).map((next) => (
-                          <form key={next} action={updateApplicationStatus.bind(null, app.id, next)}>
-                            <Button type="submit" variant="ghost" size="sm" className="h-7 px-2 text-xs">
-                              → {APPLICATION_STATUS_LABELS[next]}
-                            </Button>
-                          </form>
+                        {APPLICATION_STATUSES.map((s) => (
+                          <option key={s} value={s}>
+                            {APPLICATION_STATUS_LABELS[s]}
+                          </option>
                         ))}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </ScrollArea>
-            </CardContent>
-          </Card>
+                      </select>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         );
       })}
     </div>

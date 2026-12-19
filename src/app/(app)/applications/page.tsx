@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { APPLICATION_STATUS_LABELS } from "@/lib/constants";
+import { APPLICATION_STATUS_LABELS, APPLICATION_STATUS_STYLES } from "@/lib/constants";
 import { PageHeading } from "@/components/page-heading";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,13 @@ export default async function ApplicationsPage() {
                     </Link>
                   </TableCell>
                   <TableCell>{app.company.name}</TableCell>
-                  <TableCell>{APPLICATION_STATUS_LABELS[app.status]}</TableCell>
+                  <TableCell>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${APPLICATION_STATUS_STYLES[app.status].badge}`}
+                    >
+                      {APPLICATION_STATUS_LABELS[app.status]}
+                    </span>
+                  </TableCell>
                   <TableCell>{app.updatedAt.toLocaleDateString()}</TableCell>
                 </TableRow>
               ))}
