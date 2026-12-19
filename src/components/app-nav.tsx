@@ -7,9 +7,11 @@ import { cn } from "@/lib/utils";
 const nav = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/applications", label: "Applications" },
+  { href: "/analytics", label: "Analytics" },
   { href: "/companies", label: "Companies" },
   { href: "/contacts", label: "Contacts" },
   { href: "/profile", label: "Profile" },
+  { href: "/match", label: "Skills match" },
   { href: "/goals", label: "Goals" },
   { href: "/reminders", label: "Reminders" },
   { href: "/tools.html", label: "Tools" },
@@ -21,7 +23,7 @@ export function AppNav() {
   return (
     <nav
       aria-label="Main"
-      className="order-last -mx-4 flex w-full gap-1 overflow-x-auto px-4 [scrollbar-width:none] xl:order-none xl:mx-0 xl:w-auto xl:flex-1 xl:px-0"
+      className="order-last -mx-4 flex w-full gap-1 overflow-x-auto px-4 [scrollbar-width:none]"
     >
       {nav.map((item) => {
         const active =

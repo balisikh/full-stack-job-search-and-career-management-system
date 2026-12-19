@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { AppNav } from "@/components/app-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
@@ -25,6 +26,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
           <AppNav />
           <div className="ml-auto flex shrink-0 items-center gap-3">
+            <ThemeToggle />
             {name && (
               <span className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
                 <span

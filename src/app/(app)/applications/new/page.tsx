@@ -5,8 +5,12 @@ import { PageHeading } from "@/components/page-heading";
 import { ApplicationForm } from "@/components/application-form";
 import { Card, CardContent } from "@/components/ui/card";
 
-export default async function NewApplicationPage() {
+export default async function NewApplicationPage({
+  searchParams,
+}: PageProps<"/applications/new">) {
   const user = await requireUser();
+  const { company } = await searchParams;
+  const companyName = typeof company === "string" ? company : undefined;
   const resumes = await prisma.resumeVersion.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: "desc" },
@@ -21,7 +25,11 @@ export default async function NewApplicationPage() {
       />
       <Card>
         <CardContent className="pt-6">
-          <ApplicationForm action={createApplication} resumes={resumes} />
+          <ApplicationForm
+            action={createApplication}
+            resumes={resumes}
+            defaults={companyName ? { companyName } : undefined}
+          />
         </CardContent>
       </Card>
     </div>

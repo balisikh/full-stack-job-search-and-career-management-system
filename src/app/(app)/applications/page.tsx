@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { APPLICATION_STATUS_LABELS, APPLICATION_STATUS_STYLES } from "@/lib/constants";
+import {
+  APPLICATION_STATUSES,
+  APPLICATION_STATUS_LABELS,
+  APPLICATION_STATUS_STYLES,
+} from "@/lib/constants";
 import { PageHeading } from "@/components/page-heading";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -16,13 +22,43 @@ import {
 } from "@/components/ui/table";
 import { KanbanBoard } from "@/components/kanban-board";
 
-export default async function ApplicationsPage() {
+const selectClass =
+  "flex h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs";
+
+export default async function ApplicationsPage({
+  searchParams,
+}: PageProps<"/applications">) {
   const user = await requireUser();
-  const applications = await prisma.application.findMany({
-    where: { userId: user.id },
-    include: { company: true },
-    orderBy: { updatedAt: "desc" },
-  });
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim() : "";
+  const status = APPLICATION_STATUSES.find((s) => s === params.status);
+  const companyId = typeof params.company === "string" ? params.company : "";
+  const filtered = Boolean(q || status || companyId);
+
+  const [applications, total, companies] = await Promise.all([
+    prisma.application.findMany({
+      where: {
+        userId: user.id,
+        ...(status && { status }),
+        ...(companyId && { companyId }),
+        ...(q && {
+          OR: [
+            { title: { contains: q, mode: "insensitive" as const } },
+            { company: { name: { contains: q, mode: "insensitive" as const } } },
+            { location: { contains: q, mode: "insensitive" as const } },
+          ],
+        }),
+      },
+      include: { company: true },
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.application.count({ where: { userId: user.id } }),
+    prisma.company.findMany({
+      where: { userId: user.id, applications: { some: {} } },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return (
     <div>
@@ -38,6 +74,52 @@ export default async function ApplicationsPage() {
           </Link>
         }
       />
+
+      <form role="search" className="mb-3 flex flex-wrap items-end gap-3">
+        <div className="min-w-56 flex-1 space-y-1.5">
+          <Label htmlFor="q">Search</Label>
+          <Input
+            id="q"
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder="Role, company or location"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="status">Stage</Label>
+          <select id="status" name="status" defaultValue={status ?? ""} className={selectClass}>
+            <option value="">All stages</option>
+            {APPLICATION_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {APPLICATION_STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="company">Company</Label>
+          <select id="company" name="company" defaultValue={companyId} className={selectClass}>
+            <option value="">All companies</option>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Button type="submit">Filter</Button>
+        {filtered && (
+          <Link href="/applications" className={buttonVariants({ variant: "ghost" })}>
+            Clear
+          </Link>
+        )}
+      </form>
+      <p className="mb-4 text-sm text-muted-foreground" aria-live="polite">
+        {filtered
+          ? `Showing ${applications.length} of ${total} applications`
+          : `${total} application${total === 1 ? "" : "s"}`}
+      </p>
 
       <Tabs defaultValue="kanban">
         <TabsList>

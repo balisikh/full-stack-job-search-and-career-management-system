@@ -64,3 +64,20 @@ export async function updateCompany(id: string, formData: FormData) {
   revalidatePath("/companies");
   return { success: true };
 }
+
+export async function deleteCompany(id: string) {
+  const user = await requireUser();
+  const company = await prisma.company.findFirst({
+    where: { id, userId: user.id },
+    include: { _count: { select: { applications: true } } },
+  });
+  if (!company) return { error: "Company not found." };
+  // Applications cascade-delete with their company, so never remove one that still has any.
+  if (company._count.applications > 0) {
+    return { error: "Delete or move this company's applications first." };
+  }
+
+  await prisma.company.delete({ where: { id } });
+  revalidatePath("/companies");
+  return { success: true };
+}

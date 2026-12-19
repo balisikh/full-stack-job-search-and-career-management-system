@@ -24,54 +24,46 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
 
 export const APPLICATION_STATUS_STYLES: Record<
   ApplicationStatus,
-  { accent: string; badge: string; tint: string; dot: string }
+  { accent: string; badge: string; dot: string }
 > = {
   SAVED: {
     accent: "border-l-slate-400",
-    badge: "bg-slate-100 text-slate-700",
-    tint: "bg-slate-50",
+    badge: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
     dot: "bg-slate-400",
   },
   APPLIED: {
     accent: "border-l-sky-500",
-    badge: "bg-sky-100 text-sky-800",
-    tint: "bg-sky-50",
+    badge: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
     dot: "bg-sky-500",
   },
   SCREENING: {
     accent: "border-l-violet-500",
-    badge: "bg-violet-100 text-violet-800",
-    tint: "bg-violet-50",
+    badge: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300",
     dot: "bg-violet-500",
   },
   INTERVIEWING: {
     accent: "border-l-amber-500",
-    badge: "bg-amber-100 text-amber-900",
-    tint: "bg-amber-50",
+    badge: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300",
     dot: "bg-amber-500",
   },
   OFFER: {
     accent: "border-l-emerald-500",
-    badge: "bg-emerald-100 text-emerald-800",
-    tint: "bg-emerald-50",
+    badge: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
     dot: "bg-emerald-500",
   },
   ACCEPTED: {
     accent: "border-l-green-600",
-    badge: "bg-green-100 text-green-800",
-    tint: "bg-green-50",
+    badge: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300",
     dot: "bg-green-600",
   },
   REJECTED: {
     accent: "border-l-red-500",
-    badge: "bg-red-100 text-red-800",
-    tint: "bg-red-50",
+    badge: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
     dot: "bg-red-500",
   },
   WITHDRAWN: {
     accent: "border-l-zinc-400",
-    badge: "bg-zinc-100 text-zinc-700",
-    tint: "bg-zinc-50",
+    badge: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200",
     dot: "bg-zinc-400",
   },
 };
