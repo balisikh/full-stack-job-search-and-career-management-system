@@ -15,6 +15,7 @@ import {
   WORKPLACES,
 } from "@/lib/constants";
 import { selectClass } from "@/lib/form-styles";
+import { WEB_JOB_TITLES } from "@/lib/web-jobs";
 
 type ResumeOption = { id: string; name: string };
 type TemplateOption = { id: string; name: string; body: string };
@@ -117,7 +118,19 @@ export function ApplicationForm({
 
       <form action={handleSubmit} className="space-y-4">
         <FormRow label="Title" id="title">
-          <Input id="title" name="title" required value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Input
+            id="title"
+            name="title"
+            required
+            list="web-job-titles"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <datalist id="web-job-titles">
+            {WEB_JOB_TITLES.map((jobTitle) => (
+              <option key={jobTitle} value={jobTitle} />
+            ))}
+          </datalist>
         </FormRow>
         <FormRow label="Company" id="companyName">
           <Input

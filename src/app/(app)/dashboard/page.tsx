@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 
 const STAT_ICONS: Partial<Record<ApplicationStatus, LucideIcon>> = {
   SAVED: Bookmark,
@@ -84,6 +85,11 @@ export default async function DashboardPage() {
       <PageHeading
         title="Dashboard"
         description="Pipeline health, goals, and what’s due next."
+        actions={
+          <Link href="/jobs" className={cn(buttonVariants({ variant: "default" }))}>
+            Browse web jobs
+          </Link>
+        }
       />
 
       <ul className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">

@@ -14,6 +14,7 @@ import {
 const primaryNav = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/today", label: "Today" },
+  { href: "/jobs", label: "Jobs" },
   { href: "/applications", label: "Applications" },
   { href: "/companies", label: "Companies" },
   { href: "/contacts", label: "Contacts" },
