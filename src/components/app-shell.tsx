@@ -4,11 +4,13 @@ import { auth, signOut } from "@/auth";
 import { AppNav } from "@/components/app-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { countOverdueItems } from "@/lib/overdue";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const session = await auth();
   const name = session?.user?.name ?? session?.user?.email ?? "";
   const initial = name.trim().charAt(0).toUpperCase();
+  const overdueCount = session?.user?.id ? await countOverdueItems(session.user.id) : 0;
 
   return (
     <div className="min-h-screen bg-muted/40">
@@ -24,7 +26,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
             <Image src="/logo.svg" alt="" width={32} height={32} priority />
             <span className="text-base font-semibold tracking-tight">Career Compass</span>
           </Link>
-          <AppNav />
+          <AppNav overdueCount={overdueCount} />
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <ThemeToggle />
             {name && (

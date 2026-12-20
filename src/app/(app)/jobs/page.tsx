@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { WEB_JOB_TITLES, filterWebJobs } from "@/lib/web-jobs";
+import { WEB_JOB_TITLES, filterWebJobs, formatWebJobDescription } from "@/lib/web-jobs";
+import { matchSkills } from "@/lib/tech";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,17 @@ export default async function JobsPage({
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const role = typeof params.role === "string" ? params.role.trim() : "";
   const jobs = filterWebJobs(q, role);
+  const profile = await prisma.profile.findUnique({
+    where: { userId: user.id },
+    select: { skills: true },
+  });
+  const skills = profile?.skills ?? [];
+  const ranked = jobs
+    .map((job) => ({
+      job,
+      match: matchSkills(skills, formatWebJobDescription(job)),
+    }))
+    .sort((a, b) => (skills.length ? b.match.score - a.match.score : 0));
 
   const saved = await prisma.application.findMany({
     where: { userId: user.id },
@@ -67,7 +79,21 @@ export default async function JobsPage({
         <Button type="submit">Filter</Button>
       </form>
 
-      {jobs.length === 0 ? (
+      {skills.length === 0 ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Add your skills on{" "}
+          <Link href="/profile" className="underline">
+            Profile
+          </Link>{" "}
+          to rank these roles by match.
+        </p>
+      ) : (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Ranked by how closely each role matches your profile skills.
+        </p>
+      )}
+
+      {ranked.length === 0 ? (
         <EmptyState
           title="No matching jobs"
           description="Clear the filters or search for another web development role."
@@ -76,7 +102,7 @@ export default async function JobsPage({
         />
       ) : (
         <div className="grid gap-4">
-          {jobs.map((job) => {
+          {ranked.map(({ job, match }) => {
             const savedId = savedKeys.get(
               `${job.company.toLowerCase()}::${job.title.toLowerCase()}`,
             );
@@ -94,7 +120,12 @@ export default async function JobsPage({
                         {job.company} · {job.location} · {WORKPLACE_LABELS[job.workplace]}
                       </p>
                     </div>
-                    <p className="text-sm font-medium">{job.salaryNotes}</p>
+                    <div className="text-right">
+                      <p className="text-sm font-medium">{job.salaryNotes}</p>
+                      {skills.length > 0 && (
+                        <p className="mt-1 text-xs text-muted-foreground">{match.score}% match</p>
+                      )}
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">

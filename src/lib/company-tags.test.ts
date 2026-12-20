@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companyTags } from "./company-tags";
+import { companyTags, parseStackInput } from "./company-tags";
 
 describe("companyTags", () => {
   it("adds HTML and CSS to web stacks that omit them", () => {
@@ -10,6 +10,16 @@ describe("companyTags", () => {
       "JavaScript",
       "React",
       "Java",
+    ]);
+  });
+
+  it("prefers the dedicated stack field over notes", () => {
+    expect(companyTags("UK retail", ["JavaScript", "React"])).toEqual([
+      "UK",
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "React",
     ]);
   });
 
@@ -30,5 +40,11 @@ describe("companyTags", () => {
 
   it("does not duplicate HTML or CSS already named in the notes", () => {
     expect(companyTags("Stack: HTML, CSS, JavaScript")).toEqual(["HTML", "CSS", "JavaScript"]);
+  });
+});
+
+describe("parseStackInput", () => {
+  it("splits comma-separated stack values and drops duplicates", () => {
+    expect(parseStackInput("HTML, CSS, JavaScript, css")).toEqual(["HTML", "CSS", "JavaScript"]);
   });
 });

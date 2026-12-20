@@ -21,11 +21,23 @@ const WEB_STACK = new Set([
   "Sass",
 ]);
 
-export function companyTags(notes: string | null): string[] {
-  if (!notes) return [];
+export function parseStackInput(value: string): string[] {
+  const seen = new Set<string>();
+  const tags: string[] = [];
+  for (const part of value.split(/[,;\n]/)) {
+    const tag = part.trim();
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    tags.push(tag);
+  }
+  return tags;
+}
 
-  const tags = extractTech(notes);
-  const withUk = /\bUK\b/.test(notes) ? ["UK", ...tags] : tags;
+export function companyTags(notes: string | null, stack: string[] = []): string[] {
+  const tags = stack.length > 0 ? stack : notes ? extractTech(notes) : [];
+  const withUk = notes && /\bUK\b/.test(notes) ? ["UK", ...tags.filter((tag) => tag !== "UK")] : tags;
   const usesWebStack = withUk.some((tag) => WEB_STACK.has(tag));
 
   if (!usesWebStack) return withUk;

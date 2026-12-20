@@ -132,6 +132,7 @@ export default async function ApplicationDetailPage({
               coverLetter: application.coverLetter ?? "",
               rejectionReason: application.rejectionReason ?? "",
               resumeVersionId: application.resumeVersionId ?? "",
+              appliedAt: toDatetimeLocal(application.appliedAt),
               followUpAt: toDatetimeLocal(application.followUpAt),
             }}
           />

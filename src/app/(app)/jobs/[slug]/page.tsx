@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { getWebJob } from "@/lib/web-jobs";
+import { formatWebJobDescription, getWebJob } from "@/lib/web-jobs";
+import { matchSkills } from "@/lib/tech";
 import { PageHeading } from "@/components/page-heading";
 import { SaveJobButton } from "@/components/save-job-button";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +33,12 @@ export default async function JobDetailPage({
     },
     select: { id: true },
   });
+  const profile = await prisma.profile.findUnique({
+    where: { userId: user.id },
+    select: { skills: true },
+  });
+  const skills = profile?.skills ?? [];
+  const match = matchSkills(skills, formatWebJobDescription(job));
 
   return (
     <div className="space-y-6">
@@ -62,7 +69,19 @@ export default async function JobDetailPage({
         <Badge variant="secondary">{WORKPLACE_LABELS[job.workplace]}</Badge>
         <Badge variant="secondary">{EMPLOYMENT_TYPE_LABELS[job.employmentType]}</Badge>
         <Badge variant="secondary">{job.salaryNotes}</Badge>
+        {skills.length > 0 ? (
+          <Badge variant="secondary">{match.score}% match</Badge>
+        ) : (
+          <Link href="/profile" className="text-sm underline">
+            Add skills to see your match
+          </Link>
+        )}
       </div>
+      {skills.length > 0 && match.missing.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Missing from your profile: {match.missing.join(", ")}
+        </p>
+      )}
 
       <p>{job.summary}</p>
 

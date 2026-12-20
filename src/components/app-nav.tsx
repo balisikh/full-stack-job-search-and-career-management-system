@@ -62,7 +62,7 @@ function NavLink({
   );
 }
 
-export function AppNav() {
+export function AppNav({ overdueCount = 0 }: { overdueCount?: number }) {
   const pathname = usePathname();
   const moreActive = moreNav.some((item) => isActive(pathname, item.href));
 
@@ -74,6 +74,14 @@ export function AppNav() {
       {primaryNav.map((item) => (
         <NavLink key={item.href} {...item} pathname={pathname} />
       ))}
+      {overdueCount > 0 && (
+        <Link
+          href="/today"
+          className="shrink-0 rounded-full bg-destructive px-2 py-0.5 text-xs font-medium text-white"
+        >
+          {overdueCount} overdue
+        </Link>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger
           className={cn(

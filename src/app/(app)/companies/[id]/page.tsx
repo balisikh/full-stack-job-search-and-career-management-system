@@ -79,9 +79,9 @@ export default async function CompanyDetailPage({
           ) : (
             <p className="text-sm text-muted-foreground">No notes yet.</p>
           )}
-          {companyTags(company.notes).length > 0 && (
+          {companyTags(company.notes, company.stack).length > 0 && (
             <ul className="flex flex-wrap gap-1" aria-label="Tech stack">
-              {companyTags(company.notes).map((tag) => (
+              {companyTags(company.notes, company.stack).map((tag) => (
                 <li
                   key={tag}
                   className="rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
@@ -97,6 +97,7 @@ export default async function CompanyDetailPage({
               name: company.name,
               website: company.website,
               notes: company.notes,
+              stack: company.stack,
               applicationCount: company.applications.length,
             }}
             afterDeleteHref="/companies"

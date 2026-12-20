@@ -6,7 +6,12 @@ import {
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUS_STYLES,
   CLOSED_PIPELINE_STATUSES,
+  EMPLOYMENT_TYPE_LABELS,
+  EMPLOYMENT_TYPES,
+  WORKPLACE_LABELS,
+  WORKPLACES,
 } from "@/lib/constants";
+import { salaryOverlapsMinimum } from "@/lib/salary";
 import { PageHeading } from "@/components/page-heading";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,16 +40,24 @@ export default async function ApplicationsPage({
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const status = APPLICATION_STATUSES.find((s) => s === params.status);
   const companyId = typeof params.company === "string" ? params.company : "";
+  const workplace = WORKPLACES.find((place) => place === params.workplace);
+  const employmentType = EMPLOYMENT_TYPES.find((type) => type === params.type);
+  const minSalary = Number(typeof params.minSalary === "string" ? params.minSalary : "");
+  const salaryFloor = Number.isFinite(minSalary) && minSalary > 0 ? minSalary : 0;
   const showClosed = params.archived === "1" || Boolean(status && CLOSED_PIPELINE_STATUSES.includes(status));
-  const filtered = Boolean(q || status || companyId || params.archived === "1");
+  const filtered = Boolean(
+    q || status || companyId || workplace || employmentType || salaryFloor || params.archived === "1",
+  );
 
-  const [applications, total, companies] = await Promise.all([
+  const [matched, total, companies] = await Promise.all([
     prisma.application.findMany({
       where: {
         userId: user.id,
         ...(status && { status }),
         ...(!status && !showClosed ? { status: { notIn: CLOSED_PIPELINE_STATUSES } } : {}),
         ...(companyId && { companyId }),
+        ...(workplace && { workplace }),
+        ...(employmentType && { employmentType }),
         ...(q && {
           OR: [
             { title: { contains: q, mode: "insensitive" as const } },
@@ -63,6 +76,10 @@ export default async function ApplicationsPage({
       orderBy: { name: "asc" },
     }),
   ]);
+
+  const applications = salaryFloor
+    ? matched.filter((app) => salaryOverlapsMinimum(app.salaryNotes, salaryFloor))
+    : matched;
 
   return (
     <div>
@@ -134,6 +151,51 @@ export default async function ApplicationsPage({
             ))}
           </select>
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="workplace">Workplace</Label>
+          <select
+            id="workplace"
+            name="workplace"
+            defaultValue={workplace ?? ""}
+            className={`${selectClass} w-auto`}
+          >
+            <option value="">All workplaces</option>
+            {WORKPLACES.map((place) => (
+              <option key={place} value={place}>
+                {WORKPLACE_LABELS[place]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="type">Type</Label>
+          <select
+            id="type"
+            name="type"
+            defaultValue={employmentType ?? ""}
+            className={`${selectClass} w-auto`}
+          >
+            <option value="">All types</option>
+            {EMPLOYMENT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {EMPLOYMENT_TYPE_LABELS[type]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="minSalary">Minimum salary</Label>
+          <Input
+            id="minSalary"
+            name="minSalary"
+            type="number"
+            min={0}
+            step={1000}
+            defaultValue={salaryFloor || ""}
+            placeholder="e.g. 60000"
+            className="w-36"
+          />
+        </div>
         {params.archived === "1" && <input type="hidden" name="archived" value="1" />}
         <Button type="submit">Filter</Button>
         {filtered && (
@@ -187,6 +249,7 @@ export default async function ApplicationsPage({
                   <TableHead>Company</TableHead>
                   <TableHead>Location</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Applied</TableHead>
                   <TableHead>Updated</TableHead>
                 </TableRow>
               </TableHeader>
@@ -207,6 +270,7 @@ export default async function ApplicationsPage({
                         {APPLICATION_STATUS_LABELS[app.status]}
                       </span>
                     </TableCell>
+                    <TableCell>{app.appliedAt ? formatUkDate(app.appliedAt) : "—"}</TableCell>
                     <TableCell>{formatUkDate(app.updatedAt)}</TableCell>
                   </TableRow>
                 ))}

@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
+import { parseStackInput } from "@/lib/company-tags";
 
 const companySchema = z.object({
   name: z.string().min(1).max(200),
   website: z.string().url().optional().or(z.literal("")),
   notes: z.string().optional(),
+  stack: z.string().optional(),
 });
 
 export async function createCompany(formData: FormData) {
@@ -17,6 +19,7 @@ export async function createCompany(formData: FormData) {
     name: formData.get("name"),
     website: formData.get("website") || "",
     notes: formData.get("notes") || undefined,
+    stack: formData.get("stack") || undefined,
   });
   if (!parsed.success) {
     return { error: "Company name is required. Check the website URL." };
@@ -29,6 +32,7 @@ export async function createCompany(formData: FormData) {
         name: parsed.data.name.trim(),
         website: parsed.data.website || null,
         notes: parsed.data.notes?.trim() || null,
+        stack: parseStackInput(parsed.data.stack ?? ""),
       },
     });
   } catch {
@@ -48,6 +52,7 @@ export async function updateCompany(id: string, formData: FormData) {
     name: formData.get("name"),
     website: formData.get("website") || "",
     notes: formData.get("notes") || undefined,
+    stack: formData.get("stack") || undefined,
   });
   if (!parsed.success) return { error: "Invalid company data." };
 
@@ -58,6 +63,7 @@ export async function updateCompany(id: string, formData: FormData) {
         name: parsed.data.name.trim(),
         website: parsed.data.website || null,
         notes: parsed.data.notes?.trim() || null,
+        stack: parseStackInput(parsed.data.stack ?? ""),
       },
     });
   } catch {

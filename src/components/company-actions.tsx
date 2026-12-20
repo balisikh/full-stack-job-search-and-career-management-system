@@ -13,6 +13,7 @@ type Company = {
   name: string;
   website: string | null;
   notes: string | null;
+  stack: string[];
   applicationCount: number;
 };
 
@@ -92,6 +93,15 @@ export function CompanyActions({
               type="url"
               placeholder="https://"
               defaultValue={company.website ?? ""}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`stack-${company.id}`}>Tech stack</Label>
+            <Input
+              id={`stack-${company.id}`}
+              name="stack"
+              placeholder="e.g. HTML, CSS, JavaScript, PHP, MySQL"
+              defaultValue={company.stack.join(", ")}
             />
           </div>
           <div className="space-y-1.5">

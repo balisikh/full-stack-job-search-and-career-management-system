@@ -31,12 +31,20 @@ export function CompanyForm() {
         <Input id="website" name="website" type="url" placeholder="https://" />
       </div>
       <div className="space-y-2 md:col-span-2">
+        <Label htmlFor="stack">Tech stack</Label>
+        <Input
+          id="stack"
+          name="stack"
+          placeholder="e.g. HTML, CSS, JavaScript, PHP, MySQL"
+        />
+      </div>
+      <div className="space-y-2 md:col-span-2">
         <Label htmlFor="notes">Notes</Label>
         <Textarea
           id="notes"
           name="notes"
           rows={3}
-          placeholder="e.g. UK fintech · Stack: PHP, MySQL, JavaScript"
+          placeholder="e.g. UK fintech, London"
         />
       </div>
       {state?.error && (

@@ -44,6 +44,7 @@ type ApplicationFormProps = {
     rejectionReason?: string;
     resumeVersionId?: string;
     followUpAt?: string;
+    appliedAt?: string;
   };
   submitLabel?: string;
 };
@@ -296,6 +297,14 @@ export function ApplicationForm({
             name="rejectionReason"
             defaultValue={defaults?.rejectionReason ?? ""}
             placeholder="e.g. Skills mismatch"
+          />
+        </FormRow>
+        <FormRow label="Applied date" id="appliedAt">
+          <Input
+            id="appliedAt"
+            name="appliedAt"
+            type="datetime-local"
+            defaultValue={defaults?.appliedAt ?? ""}
           />
         </FormRow>
         <FormRow label="Follow-up date" id="followUpAt">

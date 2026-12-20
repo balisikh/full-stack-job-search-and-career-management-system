@@ -34,6 +34,7 @@ const applicationSchema = z.object({
   coverLetter: z.string().optional(),
   resumeVersionId: z.string().optional(),
   followUpAt: z.string().optional(),
+  appliedAt: z.string().optional(),
   rejectionReason: z.string().optional(),
   allowDuplicate: z.string().optional(),
 });
@@ -58,6 +59,7 @@ function readApplicationForm(formData: FormData) {
     coverLetter: formData.get("coverLetter") || undefined,
     resumeVersionId: formData.get("resumeVersionId")?.toString().trim() || undefined,
     followUpAt: formData.get("followUpAt") || undefined,
+    appliedAt: formData.get("appliedAt") || undefined,
     rejectionReason: formData.get("rejectionReason") || undefined,
     allowDuplicate: formData.get("allowDuplicate") || undefined,
   });
@@ -88,6 +90,7 @@ function applicationDetails(data: z.infer<typeof applicationSchema>) {
     coverLetter: data.coverLetter?.trim() || null,
     resumeVersionId: data.resumeVersionId || null,
     followUpAt: data.followUpAt ? new Date(data.followUpAt) : null,
+    appliedAt: data.appliedAt ? new Date(data.appliedAt) : null,
     rejectionReason: data.rejectionReason?.trim() || null,
   };
 }

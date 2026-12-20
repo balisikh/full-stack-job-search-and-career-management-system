@@ -36,7 +36,11 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
       include: { _count: { select: { applications: true, contacts: true } } },
       orderBy: { name: "asc" },
     })
-  ).map((c) => ({ ...c, tags: companyTags(c.notes), category: companyCategory(c.notes) }));
+  ).map((c) => ({
+    ...c,
+    tags: companyTags(c.notes, c.stack),
+    category: companyCategory(c.notes) ?? c.notes,
+  }));
 
   const tagCounts = new Map<string, number>();
   for (const c of companies) {
@@ -198,6 +202,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
                   name: c.name,
                   website: c.website,
                   notes: c.notes,
+                  stack: c.stack,
                   applicationCount: c._count.applications,
                 }}
               />

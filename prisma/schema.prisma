@@ -76,6 +76,7 @@ model User {
   prepNotes      PrepNote[]
   documents      Document[]
   coverLetterTemplates CoverLetterTemplate[]
+  passwordResetTokens PasswordResetToken[]
 
   emailDigestEnabled Boolean   @default(false)
   lastDigestSentAt   DateTime?
@@ -119,6 +120,17 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 model Profile {
   id          String   @id @default(cuid())
   userId      String   @unique
@@ -137,11 +149,12 @@ model Profile {
 }
 
 model Company {
-  id      String  @id @default(cuid())
+  id      String   @id @default(cuid())
   userId  String
   name    String
   website String?
-  notes   String? @db.Text
+  notes   String?  @db.Text
+  stack   String[] @default([])
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   contacts     Contact[]

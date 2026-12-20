@@ -78,6 +78,13 @@ export function AuthForm({ mode, action }: AuthFormProps) {
             {pending ? "Please wait…" : mode === "login" ? "Sign in" : "Register"}
           </Button>
         </form>
+        {mode === "login" && (
+          <p className="mt-3 text-center text-sm">
+            <Link href="/forgot-password" className="font-medium text-foreground underline">
+              Forgot password
+            </Link>
+          </p>
+        )}
         <p className="mt-4 text-center text-sm text-muted-foreground">
           {mode === "login" ? (
             <>
