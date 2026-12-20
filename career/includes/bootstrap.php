@@ -226,4 +226,14 @@ function nullable_decimal(?string $value): ?string
 }
 
 require __DIR__ . '/actions.php';
+require __DIR__ . '/features.php';
 require __DIR__ . '/layout.php';
+
+if (PHP_SAPI !== 'cli') {
+    try {
+        db();
+        ensure_feature_schema();
+    } catch (PDOException) {
+        // Login and setup pages already explain that MySQL is not ready.
+    }
+}

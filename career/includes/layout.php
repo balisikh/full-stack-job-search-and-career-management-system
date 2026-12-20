@@ -7,11 +7,13 @@ function render_header(string $title, string $active = ''): void
     $user = current_user();
     $items = [
         'dashboard' => ['index.php', 'Dashboard'],
+        'today' => ['today.php', 'Today'],
         'applications' => ['applications.php', 'Applications'],
         'vacancies' => ['vacancies.php', 'Vacancies'],
         'companies' => ['companies.php', 'Companies'],
         'contacts' => ['contacts.php', 'Contacts'],
         'calendar' => ['calendar.php', 'Calendar'],
+        'offers' => ['offers.php', 'Offers'],
         'salaries' => ['salaries.php', 'Salaries'],
     ];
     ?>

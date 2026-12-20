@@ -50,12 +50,15 @@ render_header($application['title'], 'applications');
         <h1><?= e($application['title']) ?></h1>
         <span class="badge <?= stage_class($application['stage']) ?>"><?= e(stages()[$application['stage']]) ?></span>
     </div>
-    <form method="post" onsubmit="return confirm('Remove this application?');">
-        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-        <input type="hidden" name="action" value="delete">
-        <input type="hidden" name="application_id" value="<?= $applicationId ?>">
-        <button class="btn btn-outline-danger" type="submit">Delete</button>
-    </form>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-dark" href="prep.php?id=<?= $applicationId ?>">Interview prep</a>
+        <form method="post" onsubmit="return confirm('Remove this application?');">
+            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="application_id" value="<?= $applicationId ?>">
+            <button class="btn btn-outline-danger" type="submit">Delete</button>
+        </form>
+    </div>
 </div>
 
 <section class="card-panel mb-4">
@@ -94,6 +97,57 @@ render_header($application['title'], 'applications');
                 <div class="col-md-6">
                     <label class="form-label" for="assessment_deadline">Assessment deadline</label>
                     <input class="form-control" id="assessment_deadline" name="assessment_deadline" type="datetime-local" value="<?= e(dt_local($application['assessment_deadline'])) ?>">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="employment_type">Employment type</label>
+                    <select class="form-select" id="employment_type" name="employment_type">
+                        <option value="">Not set</option>
+                        <?php foreach (employment_types() as $key => $label): ?>
+                            <option value="<?= e($key) ?>" <?= ($application['employment_type'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="workplace">Workplace</label>
+                    <select class="form-select" id="workplace" name="workplace">
+                        <option value="">Not set</option>
+                        <?php foreach (workplaces() as $key => $label): ?>
+                            <option value="<?= e($key) ?>" <?= ($application['workplace'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="notice_period">Notice period</label>
+                    <input class="form-control" id="notice_period" name="notice_period" value="<?= e($application['notice_period'] ?? '') ?>" placeholder="e.g. 1 month">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="sponsorship">Sponsorship</label>
+                    <select class="form-select" id="sponsorship" name="sponsorship">
+                        <option value="">Not set</option>
+                        <?php foreach (sponsorship_options() as $key => $label): ?>
+                            <option value="<?= e($key) ?>" <?= ($application['sponsorship'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="right_to_work">Right to work in the UK</label>
+                    <select class="form-select" id="right_to_work" name="right_to_work">
+                        <option value="">Not set</option>
+                        <option value="1" <?= (string) ($application['right_to_work'] ?? '') === '1' ? 'selected' : '' ?>>Confirmed</option>
+                        <option value="0" <?= (string) ($application['right_to_work'] ?? '') === '0' ? 'selected' : '' ?>>Not confirmed</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="commute">Commute</label>
+                    <input class="form-control" id="commute" name="commute" value="<?= e($application['commute'] ?? '') ?>" placeholder="e.g. 35 minutes">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="offer_deadline">Offer deadline</label>
+                    <input class="form-control" id="offer_deadline" name="offer_deadline" type="datetime-local" value="<?= e(dt_local($application['offer_deadline'] ?? null)) ?>">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="offer_notes">Offer notes</label>
+                    <input class="form-control" id="offer_notes" name="offer_notes" value="<?= e($application['offer_notes'] ?? '') ?>">
                 </div>
                 <div class="col-12">
                     <label class="form-label" for="interview_prep">Interview preparation</label>

@@ -64,6 +64,14 @@ CREATE TABLE IF NOT EXISTS applications (
   follow_up_at DATETIME NULL,
   assessment_deadline DATETIME NULL,
   interview_prep TEXT NULL,
+  employment_type VARCHAR(32) NULL,
+  workplace VARCHAR(32) NULL,
+  notice_period VARCHAR(80) NULL,
+  sponsorship VARCHAR(32) NULL,
+  right_to_work TINYINT(1) NULL,
+  commute VARCHAR(160) NULL,
+  offer_notes TEXT NULL,
+  offer_deadline DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY one_application (user_id, vacancy_id),
@@ -103,6 +111,18 @@ CREATE TABLE IF NOT EXISTS documents (
   stored_name VARCHAR(255) NOT NULL,
   mime_type VARCHAR(120) NULL,
   uploaded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS prep_notes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  application_id INT NOT NULL,
+  prompt_key VARCHAR(40) NOT NULL,
+  body TEXT NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY application_prompt (application_id, prompt_key),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
 );

@@ -48,7 +48,10 @@ render_header('Applications', 'applications');
         <p class="eyebrow">Pipeline</p>
         <h1>Applications</h1>
     </div>
-    <button class="btn btn-dark" type="button" data-bs-toggle="collapse" data-bs-target="#track-job">Track a job</button>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-dark" href="export.php">Export CSV</a>
+        <button class="btn btn-dark" type="button" data-bs-toggle="collapse" data-bs-target="#track-job">Track a job</button>
+    </div>
 </div>
 
 <div class="collapse card-panel mb-4" id="track-job">

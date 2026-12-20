@@ -12,7 +12,7 @@ export default function ToolsPage() {
     <div className="space-y-8">
       <PageHeading
         title="Project tools"
-        description="The stack behind Career Compass: Next.js, PostgreSQL, and the live Vercel deploy."
+        description="HTML, CSS, and JavaScript in the browser, with a Next.js server, PostgreSQL for the live app, and the PHP MySQL career app."
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

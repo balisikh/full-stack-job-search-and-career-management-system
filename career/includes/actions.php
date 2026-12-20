@@ -117,10 +117,17 @@ function save_application_details(int $userId, int $applicationId, array $input)
         return false;
     }
 
+    $employment = (string) ($input['employment_type'] ?? '');
+    $workplace = (string) ($input['workplace'] ?? '');
+    $sponsorship = (string) ($input['sponsorship'] ?? '');
+    $rightToWork = (string) ($input['right_to_work'] ?? '');
+
     $statement = db()->prepare(
         'UPDATE applications
          SET salary_expected = ?, salary_offered = ?, salary_currency = ?, follow_up_at = ?,
-             assessment_deadline = ?, interview_prep = ?
+             assessment_deadline = ?, interview_prep = ?, employment_type = ?, workplace = ?,
+             notice_period = ?, sponsorship = ?, right_to_work = ?, commute = ?,
+             offer_notes = ?, offer_deadline = ?
          WHERE id = ? AND user_id = ?'
     );
     $statement->execute([
@@ -130,6 +137,14 @@ function save_application_details(int $userId, int $applicationId, array $input)
         parse_dt($input['follow_up_at'] ?? null),
         parse_dt($input['assessment_deadline'] ?? null),
         trim((string) ($input['interview_prep'] ?? '')) ?: null,
+        isset(employment_types()[$employment]) ? $employment : null,
+        isset(workplaces()[$workplace]) ? $workplace : null,
+        trim((string) ($input['notice_period'] ?? '')) ?: null,
+        isset(sponsorship_options()[$sponsorship]) ? $sponsorship : null,
+        $rightToWork === '1' ? 1 : ($rightToWork === '0' ? 0 : null),
+        trim((string) ($input['commute'] ?? '')) ?: null,
+        trim((string) ($input['offer_notes'] ?? '')) ?: null,
+        parse_dt($input['offer_deadline'] ?? null),
         $applicationId,
         $userId,
     ]);
