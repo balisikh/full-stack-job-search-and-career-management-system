@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ExternalLink, Plus, Search } from "lucide-react";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { extractTech } from "@/lib/tech";
+import { companyTags } from "@/lib/company-tags";
 import { cn } from "@/lib/utils";
 import { CompanyActions } from "@/components/company-actions";
 import { CompanyForm } from "@/components/company-form";
@@ -10,12 +10,6 @@ import { PageHeading } from "@/components/page-heading";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-function companyTags(notes: string | null): string[] {
-  if (!notes) return [];
-  const tags = extractTech(notes);
-  return /\bUK\b/.test(notes) ? ["UK", ...tags] : tags;
-}
 
 function companyCategory(notes: string | null): string | null {
   if (!notes?.includes("Stack:")) return null;
@@ -57,7 +51,8 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
     (c) =>
       (!needle ||
         c.name.toLowerCase().includes(needle) ||
-        c.notes?.toLowerCase().includes(needle)) &&
+        c.notes?.toLowerCase().includes(needle) ||
+        c.tags.some((t) => t.toLowerCase().includes(needle))) &&
       (!tag || c.tags.includes(tag)),
   );
 

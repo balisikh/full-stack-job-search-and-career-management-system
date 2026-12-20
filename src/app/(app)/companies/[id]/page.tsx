@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { companyTags } from "@/lib/company-tags";
 import { APPLICATION_STATUS_LABELS, APPLICATION_STATUS_STYLES } from "@/lib/constants";
 import { formatUkDate, formatUkDateTime } from "@/lib/format";
 import { PageHeading } from "@/components/page-heading";
@@ -77,6 +78,18 @@ export default async function CompanyDetailPage({
             <p className="whitespace-pre-wrap text-sm">{company.notes}</p>
           ) : (
             <p className="text-sm text-muted-foreground">No notes yet.</p>
+          )}
+          {companyTags(company.notes).length > 0 && (
+            <ul className="flex flex-wrap gap-1" aria-label="Tech stack">
+              {companyTags(company.notes).map((tag) => (
+                <li
+                  key={tag}
+                  className="rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
           )}
           <CompanyActions
             company={{
