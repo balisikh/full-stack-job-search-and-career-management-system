@@ -42,11 +42,18 @@ export default async function ApplicationDetailPage({
 
   if (!application) notFound();
 
-  const resumes = await prisma.resumeVersion.findMany({
-    where: { userId: user.id },
-    orderBy: { updatedAt: "desc" },
-    select: { id: true, name: true },
-  });
+  const [resumes, templates] = await Promise.all([
+    prisma.resumeVersion.findMany({
+      where: { userId: user.id },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true, name: true },
+    }),
+    prisma.coverLetterTemplate.findMany({
+      where: { userId: user.id },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true, name: true, body: true },
+    }),
+  ]);
 
   const boundUpdate = updateApplication.bind(null, id);
 
@@ -73,7 +80,11 @@ export default async function ApplicationDetailPage({
 
       <div className="flex flex-wrap items-end gap-3">
         <Badge>{APPLICATION_STATUS_LABELS[application.status]}</Badge>
-        <StatusForm applicationId={application.id} status={application.status} />
+        <StatusForm
+          applicationId={application.id}
+          status={application.status}
+          rejectionReason={application.rejectionReason}
+        />
       </div>
 
       <Card>
@@ -84,6 +95,7 @@ export default async function ApplicationDetailPage({
           <ApplicationForm
             action={boundUpdate}
             resumes={resumes}
+            templates={templates}
             submitLabel="Update application"
             defaults={{
               title: application.title,
@@ -103,6 +115,7 @@ export default async function ApplicationDetailPage({
               offerNotes: application.offerNotes ?? "",
               offerDeadline: toDatetimeLocal(application.offerDeadline),
               coverLetter: application.coverLetter ?? "",
+              rejectionReason: application.rejectionReason ?? "",
               resumeVersionId: application.resumeVersionId ?? "",
               followUpAt: toDatetimeLocal(application.followUpAt),
             }}

@@ -81,6 +81,20 @@ export const ACTIVE_PIPELINE_STATUSES: ApplicationStatus[] = [
   "OFFER",
 ];
 
+export const CLOSED_PIPELINE_STATUSES: ApplicationStatus[] = ["REJECTED", "WITHDRAWN"];
+
+export const REJECTION_REASONS = [
+  "No response",
+  "Skills mismatch",
+  "Experience level",
+  "Salary",
+  "Location or commute",
+  "Sponsorship or right to work",
+  "Role filled",
+  "Withdrew after process",
+  "Other",
+] as const;
+
 export const EMPLOYMENT_TYPES: EmploymentType[] = [
   "PERMANENT",
   "CONTRACT",

@@ -17,10 +17,12 @@ import {
 import { selectClass } from "@/lib/form-styles";
 
 type ResumeOption = { id: string; name: string };
+type TemplateOption = { id: string; name: string; body: string };
 
 type ApplicationFormProps = {
-  action: (formData: FormData) => Promise<{ error?: string; success?: boolean } | void>;
+  action: (formData: FormData) => Promise<{ error?: string; success?: boolean; duplicateId?: string } | void>;
   resumes: ResumeOption[];
+  templates?: TemplateOption[];
   defaults?: {
     title?: string;
     companyName?: string;
@@ -38,6 +40,7 @@ type ApplicationFormProps = {
     offerNotes?: string;
     offerDeadline?: string;
     coverLetter?: string;
+    rejectionReason?: string;
     resumeVersionId?: string;
     followUpAt?: string;
   };
@@ -47,6 +50,7 @@ type ApplicationFormProps = {
 export function ApplicationForm({
   action,
   resumes,
+  templates = [],
   defaults,
   submitLabel = "Save application",
 }: ApplicationFormProps) {
@@ -56,7 +60,9 @@ export function ApplicationForm({
   const [companyName, setCompanyName] = useState(defaults?.companyName ?? "");
   const [location, setLocation] = useState(defaults?.location ?? "");
   const [description, setDescription] = useState(defaults?.description ?? "");
+  const [coverLetter, setCoverLetter] = useState(defaults?.coverLetter ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [duplicateId, setDuplicateId] = useState<string | null>(null);
 
   async function handleParse() {
     if (!pasteText.trim()) return;
@@ -89,6 +95,7 @@ export function ApplicationForm({
     const result = await action(formData);
     if (result && "error" in result && result.error) {
       setError(result.error);
+      setDuplicateId(result.duplicateId ?? null);
     }
   }
 
@@ -240,12 +247,42 @@ export function ApplicationForm({
             defaultValue={defaults?.offerNotes ?? ""}
           />
         </FormRow>
+        {templates.length > 0 && (
+          <div className="space-y-2">
+            <Label htmlFor="coverLetterTemplate">Cover-letter template</Label>
+            <select
+              id="coverLetterTemplate"
+              className={selectClass}
+              defaultValue=""
+              onChange={(event) => {
+                const template = templates.find((item) => item.id === event.target.value);
+                if (template) setCoverLetter(template.body);
+              }}
+            >
+              <option value="">Insert a saved template</option>
+              {templates.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <FormRow label="Cover letter" id="coverLetter">
           <Textarea
             id="coverLetter"
             name="coverLetter"
             rows={6}
-            defaultValue={defaults?.coverLetter ?? ""}
+            value={coverLetter}
+            onChange={(e) => setCoverLetter(e.target.value)}
+          />
+        </FormRow>
+        <FormRow label="Rejection reason" id="rejectionReason">
+          <Input
+            id="rejectionReason"
+            name="rejectionReason"
+            defaultValue={defaults?.rejectionReason ?? ""}
+            placeholder="e.g. Skills mismatch"
           />
         </FormRow>
         <FormRow label="Follow-up date" id="followUpAt">
@@ -282,6 +319,12 @@ export function ApplicationForm({
           />
         </FormRow>
         {error && <p className="text-sm text-destructive">{error}</p>}
+        {duplicateId && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="allowDuplicate" value="true" />
+            Save anyway
+          </label>
+        )}
         <Button type="submit">{submitLabel}</Button>
       </form>
     </div>

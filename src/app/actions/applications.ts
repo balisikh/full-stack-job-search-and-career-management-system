@@ -7,6 +7,7 @@ import type { ApplicationStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { findOrCreateCompany } from "@/lib/companies";
+import { findDuplicateApplication } from "@/lib/duplicates";
 import {
   APPLICATION_STATUSES,
   EMPLOYMENT_TYPES,
@@ -33,6 +34,8 @@ const applicationSchema = z.object({
   coverLetter: z.string().optional(),
   resumeVersionId: z.string().optional(),
   followUpAt: z.string().optional(),
+  rejectionReason: z.string().optional(),
+  allowDuplicate: z.string().optional(),
 });
 
 function readApplicationForm(formData: FormData) {
@@ -55,6 +58,8 @@ function readApplicationForm(formData: FormData) {
     coverLetter: formData.get("coverLetter") || undefined,
     resumeVersionId: formData.get("resumeVersionId")?.toString().trim() || undefined,
     followUpAt: formData.get("followUpAt") || undefined,
+    rejectionReason: formData.get("rejectionReason") || undefined,
+    allowDuplicate: formData.get("allowDuplicate") || undefined,
   });
 }
 
@@ -83,6 +88,7 @@ function applicationDetails(data: z.infer<typeof applicationSchema>) {
     coverLetter: data.coverLetter?.trim() || null,
     resumeVersionId: data.resumeVersionId || null,
     followUpAt: data.followUpAt ? new Date(data.followUpAt) : null,
+    rejectionReason: data.rejectionReason?.trim() || null,
   };
 }
 
@@ -92,6 +98,8 @@ function revalidateApplicationPaths(id?: string) {
   revalidatePath("/today");
   revalidatePath("/calendar");
   revalidatePath("/offers");
+  revalidatePath("/analytics");
+  revalidatePath("/review");
   if (id) {
     revalidatePath(`/applications/${id}`);
     revalidatePath(`/applications/${id}/prep`);
@@ -108,6 +116,18 @@ export async function createApplication(formData: FormData) {
 
   if (!parsed.success) {
     return { error: "Check required fields and URL format." };
+  }
+
+  const duplicate = await findDuplicateApplication(
+    user.id,
+    parsed.data.companyName,
+    parsed.data.title,
+  );
+  if (duplicate && parsed.data.allowDuplicate !== "true") {
+    return {
+      error: `You already have ${duplicate.title} at ${duplicate.company.name}. Tick Save anyway to add another copy.`,
+      duplicateId: duplicate.id,
+    };
   }
 
   const company = await findOrCreateCompany(user.id, parsed.data.companyName);
@@ -138,6 +158,19 @@ export async function updateApplication(id: string, formData: FormData) {
 
   if (!parsed.success) return { error: "Invalid application data." };
 
+  const duplicate = await findDuplicateApplication(
+    user.id,
+    parsed.data.companyName,
+    parsed.data.title,
+    id,
+  );
+  if (duplicate && parsed.data.allowDuplicate !== "true") {
+    return {
+      error: `You already have ${duplicate.title} at ${duplicate.company.name}. Tick Save anyway to keep both.`,
+      duplicateId: duplicate.id,
+    };
+  }
+
   const company = await findOrCreateCompany(user.id, parsed.data.companyName);
 
   await prisma.application.update({
@@ -155,6 +188,7 @@ export async function updateApplication(id: string, formData: FormData) {
 export async function updateApplicationStatus(
   id: string,
   status: ApplicationStatus,
+  rejectionReason?: string,
 ): Promise<void> {
   const user = await requireUser();
   if (!APPLICATION_STATUSES.includes(status)) {
@@ -163,15 +197,21 @@ export async function updateApplicationStatus(
 
   const existing = await getOwnedApplication(user.id, id);
   if (!existing) return;
-  if (existing.status === status) return;
+  if (existing.status === status && status !== "REJECTED") return;
 
   const appliedAt =
     status !== "SAVED" && !existing.appliedAt ? new Date() : existing.appliedAt;
+  const nextReason =
+    status === "REJECTED"
+      ? rejectionReason?.trim() || existing.rejectionReason
+      : existing.rejectionReason;
+
+  if (existing.status === status && nextReason === existing.rejectionReason) return;
 
   await prisma.$transaction([
     prisma.application.update({
       where: { id },
-      data: { status, appliedAt },
+      data: { status, appliedAt, rejectionReason: nextReason },
     }),
     prisma.statusChange.create({
       data: {

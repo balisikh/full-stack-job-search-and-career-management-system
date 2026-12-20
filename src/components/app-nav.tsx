@@ -23,6 +23,7 @@ const moreNav = [
   { href: "/calendar", label: "Calendar" },
   { href: "/offers", label: "Offers" },
   { href: "/analytics", label: "Analytics" },
+  { href: "/review", label: "Weekly review" },
   { href: "/match", label: "Skills match" },
   { href: "/goals", label: "Goals" },
   { href: "/reminders", label: "Reminders" },

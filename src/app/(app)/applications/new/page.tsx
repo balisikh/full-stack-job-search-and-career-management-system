@@ -11,11 +11,18 @@ export default async function NewApplicationPage({
   const user = await requireUser();
   const { company } = await searchParams;
   const companyName = typeof company === "string" ? company : undefined;
-  const resumes = await prisma.resumeVersion.findMany({
-    where: { userId: user.id },
-    orderBy: { updatedAt: "desc" },
-    select: { id: true, name: true },
-  });
+  const [resumes, templates] = await Promise.all([
+    prisma.resumeVersion.findMany({
+      where: { userId: user.id },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true, name: true },
+    }),
+    prisma.coverLetterTemplate.findMany({
+      where: { userId: user.id },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true, name: true, body: true },
+    }),
+  ]);
 
   return (
     <div>
@@ -28,6 +35,7 @@ export default async function NewApplicationPage({
           <ApplicationForm
             action={createApplication}
             resumes={resumes}
+            templates={templates}
             defaults={companyName ? { companyName } : undefined}
           />
         </CardContent>

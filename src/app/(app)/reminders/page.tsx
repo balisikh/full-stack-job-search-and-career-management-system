@@ -8,9 +8,17 @@ import { EmptyState } from "@/components/empty-state";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DigestSettings } from "@/components/digest-settings";
+import { buildDailyDigest } from "@/lib/digest";
+import { mailConfigured } from "@/lib/mail";
 
 export default async function RemindersPage() {
   const user = await requireUser();
+  const account = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { emailDigestEnabled: true },
+  });
+  const digestItems = await buildDailyDigest(user.id);
   const [reminders, applications, contacts] = await Promise.all([
     prisma.reminder.findMany({
       where: { userId: user.id },
@@ -30,7 +38,31 @@ export default async function RemindersPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeading title="Reminders" description="In-app follow-ups and tasks." />
+      <PageHeading title="Reminders" description="In-app follow-ups, tasks, and the daily email digest." />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Daily email digest</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <DigestSettings
+            enabled={account?.emailDigestEnabled ?? false}
+            mailReady={mailConfigured()}
+          />
+          {digestItems.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing is due in today&apos;s digest.</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {digestItems.map((item) => (
+                <li key={`${item.kind}-${item.label}-${item.when.toISOString()}`}>
+                  <span className="font-medium">{item.kind}</span> · {item.label} ·{" "}
+                  {formatUkDateTime(item.when)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

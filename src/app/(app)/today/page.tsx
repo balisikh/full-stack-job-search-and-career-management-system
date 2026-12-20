@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { ACTIVE_PIPELINE_STATUSES, APPLICATION_STATUS_LABELS } from "@/lib/constants";
 import { formatUkDateTime } from "@/lib/format";
-import { londonDateKey } from "@/lib/london";
+import { londonDateKey, londonWeekday } from "@/lib/london";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,6 +95,16 @@ export default async function TodayPage() {
         title="Today"
         description="Overdue follow-ups, interviews in the next 48 hours, offer deadlines, contact follow-ups, reminders due today, and quiet applications."
       />
+
+      {londonWeekday(now) === "Mon" && (
+        <p className="rounded-xl border bg-card p-4 text-sm shadow-xs">
+          It is Monday.{" "}
+          <Link href="/review" className="underline">
+            Open the weekly review
+          </Link>{" "}
+          for last week&apos;s applications, interviews, offers, and quiet roles.
+        </p>
+      )}
 
       {empty ? (
         <EmptyState

@@ -29,6 +29,23 @@ export function weekKeys(weekStart: string) {
   return Array.from({ length: 7 }, (_, index) => addDaysToKey(weekStart, index));
 }
 
+export function londonWeekday(date = new Date()) {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: UK_ZONE,
+    weekday: "short",
+  }).format(date);
+}
+
+export function londonHour(date = new Date()) {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: UK_ZONE,
+      hour: "numeric",
+      hourCycle: "h23",
+    }).format(date),
+  );
+}
+
 export function formatLondonDay(key: string) {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day, 12)).toLocaleDateString("en-GB", {

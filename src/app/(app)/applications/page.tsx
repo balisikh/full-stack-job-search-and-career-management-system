@@ -5,6 +5,7 @@ import {
   APPLICATION_STATUSES,
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUS_STYLES,
+  CLOSED_PIPELINE_STATUSES,
 } from "@/lib/constants";
 import { PageHeading } from "@/components/page-heading";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -34,13 +35,15 @@ export default async function ApplicationsPage({
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const status = APPLICATION_STATUSES.find((s) => s === params.status);
   const companyId = typeof params.company === "string" ? params.company : "";
-  const filtered = Boolean(q || status || companyId);
+  const showClosed = params.archived === "1" || Boolean(status && CLOSED_PIPELINE_STATUSES.includes(status));
+  const filtered = Boolean(q || status || companyId || params.archived === "1");
 
   const [applications, total, companies] = await Promise.all([
     prisma.application.findMany({
       where: {
         userId: user.id,
         ...(status && { status }),
+        ...(!status && !showClosed ? { status: { notIn: CLOSED_PIPELINE_STATUSES } } : {}),
         ...(companyId && { companyId }),
         ...(q && {
           OR: [
@@ -131,6 +134,7 @@ export default async function ApplicationsPage({
             ))}
           </select>
         </div>
+        {params.archived === "1" && <input type="hidden" name="archived" value="1" />}
         <Button type="submit">Filter</Button>
         {filtered && (
           <Link href="/applications" className={buttonVariants({ variant: "ghost" })}>
@@ -138,10 +142,21 @@ export default async function ApplicationsPage({
           </Link>
         )}
       </form>
+      <p className="mb-4 text-sm">
+        {showClosed ? (
+          <Link href="/applications" className="underline">
+            Hide rejected and withdrawn
+          </Link>
+        ) : (
+          <Link href="/applications?archived=1" className="underline">
+            Show rejected and withdrawn
+          </Link>
+        )}
+      </p>
       <p className="mb-4 text-sm text-muted-foreground" aria-live="polite">
         {filtered
           ? `Showing ${applications.length} of ${total} applications`
-          : `${total} application${total === 1 ? "" : "s"}`}
+          : `${applications.length} open application${applications.length === 1 ? "" : "s"}`}
       </p>
 
       {applications.length === 0 ? (
@@ -162,7 +177,7 @@ export default async function ApplicationsPage({
             <TabsTrigger value="list">List</TabsTrigger>
           </TabsList>
           <TabsContent value="kanban" className="mt-4">
-            <KanbanBoard applications={applications} />
+            <KanbanBoard applications={applications} showClosed={showClosed} />
           </TabsContent>
           <TabsContent value="list" className="mt-4">
             <Table>

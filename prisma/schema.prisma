@@ -75,6 +75,10 @@ model User {
   notes          Note[]
   prepNotes      PrepNote[]
   documents      Document[]
+  coverLetterTemplates CoverLetterTemplate[]
+
+  emailDigestEnabled Boolean   @default(false)
+  lastDigestSentAt   DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -210,6 +214,7 @@ model Application {
   offerNotes      String?           @db.Text
   offerDeadline   DateTime?
   coverLetter     String?           @db.Text
+  rejectionReason String?
   status          ApplicationStatus @default(SAVED)
   appliedAt       DateTime?
   followUpAt      DateTime?
@@ -314,6 +319,20 @@ model PrepNote {
   updatedAt DateTime @updatedAt
 
   @@unique([applicationId, promptKey])
+  @@index([userId])
+}
+
+model CoverLetterTemplate {
+  id     String @id @default(cuid())
+  userId String
+  name   String
+  body   String @db.Text
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@index([userId])
 }
 

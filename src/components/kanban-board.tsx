@@ -8,6 +8,8 @@ import {
   APPLICATION_STATUSES,
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUS_STYLES,
+  CLOSED_PIPELINE_STATUSES,
+  REJECTION_REASONS,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +20,13 @@ export type KanbanApplication = {
   company: { name: string };
 };
 
-export function KanbanBoard({ applications }: { applications: KanbanApplication[] }) {
+export function KanbanBoard({
+  applications,
+  showClosed = false,
+}: {
+  applications: KanbanApplication[];
+  showClosed?: boolean;
+}) {
   const [isPending, startTransition] = useTransition();
   const [optimistic, moveOptimistic] = useOptimistic(
     applications,
@@ -30,18 +38,31 @@ export function KanbanBoard({ applications }: { applications: KanbanApplication[
   function move(id: string, status: ApplicationStatus) {
     const current = optimistic.find((a) => a.id === id);
     if (!current || current.status === status) return;
+    let rejectionReason: string | undefined;
+    if (status === "REJECTED") {
+      const chosen = window.prompt(
+        `Rejection reason: ${REJECTION_REASONS.join(", ")}`,
+        "No response",
+      );
+      if (chosen === null) return;
+      rejectionReason = chosen.trim() || undefined;
+    }
     startTransition(async () => {
       moveOptimistic({ id, status });
-      await updateApplicationStatus(id, status);
+      await updateApplicationStatus(id, status, rejectionReason);
     });
   }
+
+  const columns = showClosed
+    ? APPLICATION_STATUSES
+    : APPLICATION_STATUSES.filter((status) => !CLOSED_PIPELINE_STATUSES.includes(status));
 
   return (
     <div
       aria-busy={isPending}
       className="flex gap-4 overflow-x-auto pb-2 xl:grid xl:grid-cols-4 xl:overflow-visible"
     >
-      {APPLICATION_STATUSES.map((status) => {
+      {columns.map((status) => {
         const column = optimistic.filter((a) => a.status === status);
         const styles = APPLICATION_STATUS_STYLES[status];
         return (

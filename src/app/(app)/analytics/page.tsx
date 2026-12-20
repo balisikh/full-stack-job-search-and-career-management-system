@@ -38,6 +38,7 @@ export default async function AnalyticsPage() {
       status: true,
       createdAt: true,
       appliedAt: true,
+      rejectionReason: true,
       statusChanges: { select: { fromStatus: true, toStatus: true, changedAt: true } },
     },
   });
@@ -55,6 +56,13 @@ export default async function AnalyticsPage() {
     status,
     count: applications.filter((a) => a.status === status).length,
   })).filter((s) => s.count > 0);
+  const rejectionCounts = applications
+    .filter((app) => app.status === "REJECTED" || app.rejectionReason)
+    .reduce<Record<string, number>>((counts, app) => {
+      const reason = app.rejectionReason?.trim() || "Not recorded";
+      counts[reason] = (counts[reason] ?? 0) + 1;
+      return counts;
+    }, {});
 
   const kpis = [
     { label: "Applications submitted", value: String(summary.applied), detail: `${applications.length} tracked in total` },
@@ -162,6 +170,25 @@ export default async function AnalyticsPage() {
                   </li>
                 ))}
               </ul>
+            </Panel>
+
+            <Panel title="Rejection reasons" description="Why closed roles ended.">
+              {Object.keys(rejectionCounts).length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Move a role to Rejected and record a reason to see this picture.
+                </p>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {Object.entries(rejectionCounts)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([reason, count]) => (
+                      <li key={reason} className="flex justify-between gap-3">
+                        <span>{reason}</span>
+                        <span className="tabular-nums text-muted-foreground">{count}</span>
+                      </li>
+                    ))}
+                </ul>
+              )}
             </Panel>
 
             <Panel

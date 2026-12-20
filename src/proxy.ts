@@ -6,8 +6,9 @@ export default auth((req) => {
   const { pathname } = req.nextUrl;
   const isAuthPage = pathname === "/login" || pathname === "/register";
   const isPublicTool = pathname === "/tools.html";
+  const isCron = pathname.startsWith("/api/cron/");
 
-  if (!isLoggedIn && !isAuthPage && !pathname.startsWith("/api/auth") && !isPublicTool) {
+  if (!isLoggedIn && !isAuthPage && !pathname.startsWith("/api/auth") && !isPublicTool && !isCron) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
