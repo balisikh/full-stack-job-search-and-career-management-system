@@ -18,6 +18,13 @@ const interviewUpdateSchema = z.object({
   notes: z.string().optional(),
 });
 
+const debriefSchema = z.object({
+  debriefQuestions: z.string().optional(),
+  debriefWentWell: z.string().optional(),
+  debriefNextStep: z.string().optional(),
+  debriefRating: z.string().optional(),
+});
+
 async function getOwnedInterview(userId: string, id: string) {
   return prisma.interview.findFirst({
     where: { id, application: { userId } },
@@ -82,6 +89,39 @@ export async function updateInterview(id: string, formData: FormData) {
   revalidatePath("/today");
   revalidatePath("/calendar");
   revalidatePath("/goals");
+  return { success: true };
+}
+
+export async function saveInterviewDebrief(id: string, formData: FormData) {
+  const user = await requireUser();
+  const existing = await getOwnedInterview(user.id, id);
+  if (!existing) return { error: "Interview not found." };
+
+  const parsed = debriefSchema.safeParse({
+    debriefQuestions: formData.get("debriefQuestions") || undefined,
+    debriefWentWell: formData.get("debriefWentWell") || undefined,
+    debriefNextStep: formData.get("debriefNextStep") || undefined,
+    debriefRating: formData.get("debriefRating") || undefined,
+  });
+  if (!parsed.success) return { error: "Could not save that debrief." };
+
+  const rating = parsed.data.debriefRating ? Number(parsed.data.debriefRating) : null;
+  if (rating != null && (!Number.isInteger(rating) || rating < 1 || rating > 5)) {
+    return { error: "Rating must be a whole number from 1 to 5." };
+  }
+
+  await prisma.interview.update({
+    where: { id },
+    data: {
+      debriefQuestions: parsed.data.debriefQuestions?.trim() || null,
+      debriefWentWell: parsed.data.debriefWentWell?.trim() || null,
+      debriefNextStep: parsed.data.debriefNextStep?.trim() || null,
+      debriefRating: rating,
+    },
+  });
+
+  revalidatePath(`/applications/${existing.applicationId}`);
+  revalidatePath(`/applications/${existing.applicationId}/prep`);
   return { success: true };
 }
 

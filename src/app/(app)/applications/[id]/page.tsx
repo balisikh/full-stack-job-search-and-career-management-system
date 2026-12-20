@@ -15,6 +15,8 @@ import { InterviewForm } from "@/components/interview-form";
 import { InterviewItem } from "@/components/interview-item";
 import { NoteForm } from "@/components/note-form";
 import { NoteItem } from "@/components/note-item";
+import { DocumentForm } from "@/components/document-form";
+import { DocumentList } from "@/components/document-list";
 
 export default async function ApplicationDetailPage({
   params,
@@ -31,6 +33,10 @@ export default async function ApplicationDetailPage({
       statusChanges: { orderBy: { changedAt: "desc" } },
       interviews: { orderBy: { scheduledAt: "asc" } },
       noteRecords: { orderBy: { createdAt: "desc" } },
+      documents: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, originalName: true, kind: true, sizeBytes: true },
+      },
     },
   });
 
@@ -96,6 +102,7 @@ export default async function ApplicationDetailPage({
               offerSalary: application.offerSalary ?? "",
               offerNotes: application.offerNotes ?? "",
               offerDeadline: toDatetimeLocal(application.offerDeadline),
+              coverLetter: application.coverLetter ?? "",
               resumeVersionId: application.resumeVersionId ?? "",
               followUpAt: toDatetimeLocal(application.followUpAt),
             }}
@@ -119,6 +126,10 @@ export default async function ApplicationDetailPage({
                     scheduledAtLocal: toDatetimeLocal(i.scheduledAt),
                     type: i.type,
                     notes: i.notes,
+                    debriefQuestions: i.debriefQuestions,
+                    debriefWentWell: i.debriefWentWell,
+                    debriefNextStep: i.debriefNextStep,
+                    debriefRating: i.debriefRating,
                   }}
                 />
               ))}
@@ -166,6 +177,16 @@ export default async function ApplicationDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">CV and cover-letter files</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <DocumentList documents={application.documents} />
+          <DocumentForm applicationId={application.id} defaultKind="COVER_LETTER" />
+        </CardContent>
+      </Card>
 
       {application.jobUrl && (
         <p className="text-sm">

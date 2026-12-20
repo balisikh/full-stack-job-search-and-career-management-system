@@ -18,6 +18,8 @@ type Contact = {
   role: string | null;
   notes: string | null;
   companyId: string | null;
+  lastContactedAt: string;
+  nextFollowUpAt: string;
 };
 
 type Result = { error?: string; success?: boolean } | null;
@@ -115,6 +117,24 @@ export function ContactActions({
           <div className="space-y-1.5">
             <Label htmlFor={`role-${contact.id}`}>Role</Label>
             <Input id={`role-${contact.id}`} name="role" defaultValue={contact.role ?? ""} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`last-${contact.id}`}>Last contacted</Label>
+            <Input
+              id={`last-${contact.id}`}
+              name="lastContactedAt"
+              type="datetime-local"
+              defaultValue={contact.lastContactedAt}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`next-${contact.id}`}>Next follow-up</Label>
+            <Input
+              id={`next-${contact.id}`}
+              name="nextFollowUpAt"
+              type="datetime-local"
+              defaultValue={contact.nextFollowUpAt}
+            />
           </div>
           <div className="space-y-1.5 md:col-span-2">
             <Label htmlFor={`notes-${contact.id}`}>Notes</Label>

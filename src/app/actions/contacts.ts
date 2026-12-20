@@ -12,7 +12,22 @@ const contactSchema = z.object({
   role: z.string().optional(),
   companyId: z.string().optional(),
   notes: z.string().optional(),
+  lastContactedAt: z.string().optional(),
+  nextFollowUpAt: z.string().optional(),
 });
+
+function parseOptionalDate(value?: string) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function revalidateContactPaths() {
+  revalidatePath("/contacts");
+  revalidatePath("/today");
+  revalidatePath("/calendar");
+  revalidatePath("/reminders");
+}
 
 export async function createContact(formData: FormData) {
   const user = await requireUser();
@@ -23,6 +38,8 @@ export async function createContact(formData: FormData) {
     role: formData.get("role") || undefined,
     companyId: formData.get("companyId") || undefined,
     notes: formData.get("notes") || undefined,
+    lastContactedAt: formData.get("lastContactedAt") || undefined,
+    nextFollowUpAt: formData.get("nextFollowUpAt") || undefined,
   });
   if (!parsed.success) return { error: "Name is required. Check the email format." };
 
@@ -42,10 +59,12 @@ export async function createContact(formData: FormData) {
       role: parsed.data.role?.trim() || null,
       companyId: parsed.data.companyId || null,
       notes: parsed.data.notes?.trim() || null,
+      lastContactedAt: parseOptionalDate(parsed.data.lastContactedAt),
+      nextFollowUpAt: parseOptionalDate(parsed.data.nextFollowUpAt),
     },
   });
 
-  revalidatePath("/contacts");
+  revalidateContactPaths();
   return { success: true };
 }
 
@@ -61,6 +80,8 @@ export async function updateContact(id: string, formData: FormData) {
     role: formData.get("role") || undefined,
     companyId: formData.get("companyId") || undefined,
     notes: formData.get("notes") || undefined,
+    lastContactedAt: formData.get("lastContactedAt") || undefined,
+    nextFollowUpAt: formData.get("nextFollowUpAt") || undefined,
   });
   if (!parsed.success) return { error: "Invalid contact data." };
 
@@ -73,10 +94,12 @@ export async function updateContact(id: string, formData: FormData) {
       role: parsed.data.role?.trim() || null,
       companyId: parsed.data.companyId || null,
       notes: parsed.data.notes?.trim() || null,
+      lastContactedAt: parseOptionalDate(parsed.data.lastContactedAt),
+      nextFollowUpAt: parseOptionalDate(parsed.data.nextFollowUpAt),
     },
   });
 
-  revalidatePath("/contacts");
+  revalidateContactPaths();
   return { success: true };
 }
 
@@ -86,7 +109,6 @@ export async function deleteContact(id: string) {
   if (!existing) return { error: "Contact not found." };
 
   await prisma.contact.delete({ where: { id } });
-  revalidatePath("/contacts");
-  revalidatePath("/reminders");
+  revalidateContactPaths();
   return { success: true };
 }

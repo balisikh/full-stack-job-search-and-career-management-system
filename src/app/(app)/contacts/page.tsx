@@ -5,6 +5,7 @@ import { ContactForm } from "@/components/contact-form";
 import { ContactActions } from "@/components/contact-actions";
 import { EmptyState } from "@/components/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatUkDateTime, toDatetimeLocal } from "@/lib/format";
 
 export default async function ContactsPage() {
   const user = await requireUser();
@@ -52,6 +53,13 @@ export default async function ContactsPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {[contact.email, contact.phone].filter(Boolean).join(" · ") || "No email or phone"}
                   </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Last contacted:{" "}
+                    {contact.lastContactedAt ? formatUkDateTime(contact.lastContactedAt) : "Not set"}
+                    {" · "}
+                    Next follow-up:{" "}
+                    {contact.nextFollowUpAt ? formatUkDateTime(contact.nextFollowUpAt) : "Not set"}
+                  </p>
                   {contact.notes && (
                     <p className="mt-2 whitespace-pre-wrap text-sm">{contact.notes}</p>
                   )}
@@ -67,6 +75,8 @@ export default async function ContactsPage() {
                     role: contact.role,
                     notes: contact.notes,
                     companyId: contact.companyId,
+                    lastContactedAt: toDatetimeLocal(contact.lastContactedAt),
+                    nextFollowUpAt: toDatetimeLocal(contact.nextFollowUpAt),
                   }}
                   companies={companies}
                 />

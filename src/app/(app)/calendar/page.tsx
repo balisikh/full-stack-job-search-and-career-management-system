@@ -36,7 +36,7 @@ export default async function CalendarPage({
   const days = weekKeys(weekStart);
   const weekEnd = addDaysToKey(weekStart, 6);
 
-  const [interviews, followUps, reminders] = await Promise.all([
+  const [interviews, followUps, reminders, offers, contacts] = await Promise.all([
     prisma.interview.findMany({
       where: { application: { userId: user.id } },
       include: { application: { include: { company: true } } },
@@ -47,6 +47,14 @@ export default async function CalendarPage({
     }),
     prisma.reminder.findMany({
       where: { userId: user.id, done: false },
+    }),
+    prisma.application.findMany({
+      where: { userId: user.id, offerDeadline: { not: null } },
+      include: { company: true },
+    }),
+    prisma.contact.findMany({
+      where: { userId: user.id, nextFollowUpAt: { not: null } },
+      include: { company: true },
     }),
   ]);
 
@@ -81,15 +89,49 @@ export default async function CalendarPage({
       href: "/reminders",
       kind: "Reminder",
     })),
+    ...offers.flatMap((app) =>
+      app.offerDeadline
+        ? [
+            {
+              id: `offer-${app.id}`,
+              dateKey: londonDateKey(app.offerDeadline),
+              when: app.offerDeadline,
+              label: `${app.title} · ${app.company.name}`,
+              href: `/applications/${app.id}`,
+              kind: "Offer deadline",
+            },
+          ]
+        : [],
+    ),
+    ...contacts.flatMap((contact) =>
+      contact.nextFollowUpAt
+        ? [
+            {
+              id: `contact-${contact.id}`,
+              dateKey: londonDateKey(contact.nextFollowUpAt),
+              when: contact.nextFollowUpAt,
+              label: contact.company ? `${contact.name} · ${contact.company.name}` : contact.name,
+              href: "/contacts",
+              kind: "Contact follow-up",
+            },
+          ]
+        : [],
+    ),
   ].filter((event) => event.dateKey >= weekStart && event.dateKey <= weekEnd);
 
   return (
     <div className="space-y-6">
       <PageHeading
         title="Calendar"
-        description="Interviews, follow-ups, and reminders in UK time."
+        description="Interviews, follow-ups, offer deadlines, contact follow-ups, and reminders in UK time."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/api/calendar/export"
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              Download calendar
+            </a>
             <Link
               href={`/calendar?week=${addDaysToKey(weekStart, -7)}`}
               className={cn(buttonVariants({ variant: "outline" }))}

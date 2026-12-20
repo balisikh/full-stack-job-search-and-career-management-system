@@ -9,6 +9,7 @@ import { PrepForm } from "@/components/prep-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DocumentList } from "@/components/document-list";
 
 export default async function InterviewPrepPage({
   params,
@@ -25,6 +26,10 @@ export default async function InterviewPrepPage({
       resumeVersion: true,
       interviews: { orderBy: { scheduledAt: "asc" } },
       prepNotes: true,
+      documents: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, originalName: true, kind: true, sizeBytes: true },
+      },
     },
   });
   if (!application) notFound();
@@ -61,11 +66,16 @@ export default async function InterviewPrepPage({
               <p className="text-muted-foreground">No interviews scheduled yet.</p>
             )}
             {application.interviews.map((interview) => (
-              <p key={interview.id}>
-                {formatUkDateTime(interview.scheduledAt)}
-                {interview.type ? ` · ${interview.type}` : ""}
-                {interview.notes ? ` · ${interview.notes}` : ""}
-              </p>
+              <div key={interview.id} className="space-y-1">
+                <p>
+                  {formatUkDateTime(interview.scheduledAt)}
+                  {interview.type ? ` · ${interview.type}` : ""}
+                  {interview.notes ? ` · ${interview.notes}` : ""}
+                </p>
+                {interview.debriefNextStep && (
+                  <p className="text-muted-foreground">Next step: {interview.debriefNextStep}</p>
+                )}
+              </div>
             ))}
           </CardContent>
         </Card>
@@ -109,6 +119,14 @@ export default async function InterviewPrepPage({
             ) : (
               <p className="text-sm text-muted-foreground">No resume version linked.</p>
             )}
+            {application.coverLetter && (
+              <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
+                {application.coverLetter}
+              </pre>
+            )}
+            <div className="mt-3">
+              <DocumentList documents={application.documents} />
+            </div>
           </CardContent>
         </Card>
 

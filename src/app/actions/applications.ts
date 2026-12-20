@@ -30,6 +30,7 @@ const applicationSchema = z.object({
   offerSalary: z.string().optional(),
   offerNotes: z.string().optional(),
   offerDeadline: z.string().optional(),
+  coverLetter: z.string().optional(),
   resumeVersionId: z.string().optional(),
   followUpAt: z.string().optional(),
 });
@@ -51,6 +52,7 @@ function readApplicationForm(formData: FormData) {
     offerSalary: formData.get("offerSalary") || undefined,
     offerNotes: formData.get("offerNotes") || undefined,
     offerDeadline: formData.get("offerDeadline") || undefined,
+    coverLetter: formData.get("coverLetter") || undefined,
     resumeVersionId: formData.get("resumeVersionId")?.toString().trim() || undefined,
     followUpAt: formData.get("followUpAt") || undefined,
   });
@@ -78,6 +80,7 @@ function applicationDetails(data: z.infer<typeof applicationSchema>) {
     offerSalary: data.offerSalary?.trim() || null,
     offerNotes: data.offerNotes?.trim() || null,
     offerDeadline: data.offerDeadline ? new Date(data.offerDeadline) : null,
+    coverLetter: data.coverLetter?.trim() || null,
     resumeVersionId: data.resumeVersionId || null,
     followUpAt: data.followUpAt ? new Date(data.followUpAt) : null,
   };

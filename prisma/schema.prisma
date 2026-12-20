@@ -49,6 +49,12 @@ enum Sponsorship {
   UNKNOWN
 }
 
+enum DocumentKind {
+  CV
+  COVER_LETTER
+  OTHER
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -68,6 +74,7 @@ model User {
   reminders      Reminder[]
   notes          Note[]
   prepNotes      PrepNote[]
+  documents      Document[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -152,7 +159,9 @@ model Contact {
   email     String?
   phone     String?
   role      String?
-  notes     String? @db.Text
+  notes           String?   @db.Text
+  lastContactedAt DateTime?
+  nextFollowUpAt  DateTime?
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   company     Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
@@ -200,6 +209,7 @@ model Application {
   offerSalary     String?
   offerNotes      String?           @db.Text
   offerDeadline   DateTime?
+  coverLetter     String?           @db.Text
   status          ApplicationStatus @default(SAVED)
   appliedAt       DateTime?
   followUpAt      DateTime?
@@ -212,6 +222,7 @@ model Application {
   noteRecords   Note[]
   reminders     Reminder[]
   prepNotes     PrepNote[]
+  documents     Document[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -233,11 +244,15 @@ model StatusChange {
 }
 
 model Interview {
-  id            String   @id @default(cuid())
-  applicationId String
-  scheduledAt   DateTime
-  type          String?
-  notes         String?  @db.Text
+  id               String    @id @default(cuid())
+  applicationId    String
+  scheduledAt      DateTime
+  type             String?
+  notes            String?   @db.Text
+  debriefQuestions String?   @db.Text
+  debriefWentWell  String?   @db.Text
+  debriefNextStep  String?   @db.Text
+  debriefRating    Int?
 
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
@@ -300,6 +315,26 @@ model PrepNote {
 
   @@unique([applicationId, promptKey])
   @@index([userId])
+}
+
+model Document {
+  id            String       @id @default(cuid())
+  userId        String
+  applicationId String?
+  kind          DocumentKind @default(OTHER)
+  originalName  String
+  mimeType      String
+  sizeBytes     Int
+  data          Bytes
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([applicationId])
 }
 
 model Reminder {

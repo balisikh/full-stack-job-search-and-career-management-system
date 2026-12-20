@@ -6,14 +6,21 @@ import { ResumeItem } from "@/components/resume-item";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeading } from "@/components/page-heading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DocumentForm } from "@/components/document-form";
+import { DocumentList } from "@/components/document-list";
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const [profile, resumes] = await Promise.all([
+  const [profile, resumes, documents] = await Promise.all([
     prisma.profile.findUnique({ where: { userId: user.id } }),
     prisma.resumeVersion.findMany({
       where: { userId: user.id },
       orderBy: { updatedAt: "desc" },
+    }),
+    prisma.document.findMany({
+      where: { userId: user.id, applicationId: null },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, originalName: true, kind: true, sizeBytes: true },
     }),
   ]);
 
@@ -69,6 +76,16 @@ export default async function ProfilePage() {
           </ul>
 
           <ResumeForm />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">CV and cover-letter files</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <DocumentList documents={documents} />
+          <DocumentForm defaultKind="CV" />
         </CardContent>
       </Card>
     </div>

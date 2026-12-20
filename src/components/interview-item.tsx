@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { deleteInterview, updateInterview } from "@/app/actions/interviews";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
+import { InterviewDebriefForm } from "@/components/interview-debrief-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,6 +20,10 @@ export function InterviewItem({
     scheduledAtLocal: string;
     type: string | null;
     notes: string | null;
+    debriefQuestions: string | null;
+    debriefWentWell: string | null;
+    debriefNextStep: string | null;
+    debriefRating: number | null;
   };
 }) {
   const [editing, setEditing] = useState(false);
@@ -81,6 +86,10 @@ export function InterviewItem({
           <p className="font-medium">{interview.scheduledAtLabel}</p>
           {interview.type && <p className="text-muted-foreground">{interview.type}</p>}
           {interview.notes && <p className="mt-1 whitespace-pre-wrap">{interview.notes}</p>}
+          <InterviewDebriefForm
+            key={`${interview.id}-${interview.debriefRating ?? ""}-${interview.debriefNextStep ?? ""}`}
+            interview={interview}
+          />
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
               Edit

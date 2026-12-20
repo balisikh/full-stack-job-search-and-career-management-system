@@ -24,6 +24,7 @@ import { KanbanBoard } from "@/components/kanban-board";
 import { EmptyState } from "@/components/empty-state";
 import { formatUkDate } from "@/lib/format";
 import { selectClass } from "@/lib/form-styles";
+import { CsvImportForm } from "@/components/csv-import-form";
 
 export default async function ApplicationsPage({
   searchParams,
@@ -82,6 +83,10 @@ export default async function ApplicationsPage({
           </div>
         }
       />
+
+      <div className="mb-4 rounded-xl border bg-card p-4 shadow-xs">
+        <CsvImportForm />
+      </div>
 
       <form role="search" className="mb-3 flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1 space-y-1.5">

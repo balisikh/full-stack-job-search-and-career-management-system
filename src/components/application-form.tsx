@@ -37,6 +37,7 @@ type ApplicationFormProps = {
     offerSalary?: string;
     offerNotes?: string;
     offerDeadline?: string;
+    coverLetter?: string;
     resumeVersionId?: string;
     followUpAt?: string;
   };
@@ -237,6 +238,14 @@ export function ApplicationForm({
             name="offerNotes"
             rows={3}
             defaultValue={defaults?.offerNotes ?? ""}
+          />
+        </FormRow>
+        <FormRow label="Cover letter" id="coverLetter">
+          <Textarea
+            id="coverLetter"
+            name="coverLetter"
+            rows={6}
+            defaultValue={defaults?.coverLetter ?? ""}
           />
         </FormRow>
         <FormRow label="Follow-up date" id="followUpAt">

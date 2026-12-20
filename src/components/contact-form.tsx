@@ -49,6 +49,14 @@ export function ContactForm({
         <Label htmlFor="role">Role</Label>
         <Input id="role" name="role" />
       </div>
+      <div className="space-y-2">
+        <Label htmlFor="lastContactedAt">Last contacted</Label>
+        <Input id="lastContactedAt" name="lastContactedAt" type="datetime-local" />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="nextFollowUpAt">Next follow-up</Label>
+        <Input id="nextFollowUpAt" name="nextFollowUpAt" type="datetime-local" />
+      </div>
       <div className="space-y-2 md:col-span-2">
         <Label htmlFor="notes">Notes</Label>
         <Textarea id="notes" name="notes" rows={3} />

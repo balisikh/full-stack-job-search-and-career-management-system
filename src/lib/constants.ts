@@ -116,3 +116,11 @@ export const SPONSORSHIP_LABELS: Record<Sponsorship, string> = {
   OFFERED: "Sponsorship offered",
   UNKNOWN: "Sponsorship unknown",
 };
+
+export const DOCUMENT_KINDS = ["CV", "COVER_LETTER", "OTHER"] as const;
+
+export const DOCUMENT_KIND_LABELS: Record<(typeof DOCUMENT_KINDS)[number], string> = {
+  CV: "CV",
+  COVER_LETTER: "Cover letter",
+  OTHER: "Other",
+};

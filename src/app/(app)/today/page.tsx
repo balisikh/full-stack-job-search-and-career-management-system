@@ -18,7 +18,7 @@ export default async function TodayPage() {
   const quietBefore = new Date(now.getTime() - QUIET_DAYS * 24 * 60 * 60 * 1000);
   const todayKey = londonDateKey(now);
 
-  const [followUps, interviews, reminders, quiet] = await Promise.all([
+  const [followUps, interviews, reminders, quiet, offers, contacts] = await Promise.all([
     prisma.application.findMany({
       where: {
         userId: user.id,
@@ -50,30 +50,56 @@ export default async function TodayPage() {
       include: { company: true },
       orderBy: { updatedAt: "asc" },
     }),
+    prisma.application.findMany({
+      where: {
+        userId: user.id,
+        offerDeadline: { not: null },
+        status: { in: ["OFFER", "ACCEPTED"] },
+      },
+      include: { company: true },
+      orderBy: { offerDeadline: "asc" },
+    }),
+    prisma.contact.findMany({
+      where: { userId: user.id, nextFollowUpAt: { not: null } },
+      include: { company: true },
+      orderBy: { nextFollowUpAt: "asc" },
+    }),
   ]);
 
   const overdueFollowUps = followUps.filter((app) => app.followUpAt && app.followUpAt < now);
   const dueReminders = reminders.filter(
     (reminder) => reminder.dueAt < now || londonDateKey(reminder.dueAt) === todayKey,
   );
+  const dueOffers = offers.filter(
+    (app) =>
+      app.offerDeadline &&
+      (app.offerDeadline < now || londonDateKey(app.offerDeadline) === todayKey),
+  );
+  const dueContacts = contacts.filter(
+    (contact) =>
+      contact.nextFollowUpAt &&
+      (contact.nextFollowUpAt < now || londonDateKey(contact.nextFollowUpAt) === todayKey),
+  );
 
   const empty =
     overdueFollowUps.length === 0 &&
     interviews.length === 0 &&
     dueReminders.length === 0 &&
-    quiet.length === 0;
+    quiet.length === 0 &&
+    dueOffers.length === 0 &&
+    dueContacts.length === 0;
 
   return (
     <div className="space-y-6">
       <PageHeading
         title="Today"
-        description="Overdue follow-ups, interviews in the next 48 hours, reminders due today, and quiet applications."
+        description="Overdue follow-ups, interviews in the next 48 hours, offer deadlines, contact follow-ups, reminders due today, and quiet applications."
       />
 
       {empty ? (
         <EmptyState
           title="Nothing needs attention today"
-          description="Follow-ups, interviews, and reminders will appear here when they are due."
+          description="Follow-ups, interviews, offers, contacts, and reminders will appear here when they are due."
           actionHref="/applications"
           actionLabel="Open applications"
         />
@@ -120,6 +146,51 @@ export default async function TodayPage() {
                   <span className="text-muted-foreground">
                     {" "}
                     · {interview.application.company.name} · {formatUkDateTime(interview.scheduledAt)}
+                  </span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Offer deadlines</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {dueOffers.length === 0 && (
+                <p className="text-sm text-muted-foreground">No offer deadlines due today.</p>
+              )}
+              {dueOffers.map((app) => (
+                <p key={app.id} className="text-sm">
+                  <Link href={`/applications/${app.id}`} className="font-medium underline">
+                    {app.title}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {app.company.name} · {app.offerDeadline ? formatUkDateTime(app.offerDeadline) : ""}
+                  </span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Contact follow-ups</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {dueContacts.length === 0 && (
+                <p className="text-sm text-muted-foreground">No contact follow-ups due today.</p>
+              )}
+              {dueContacts.map((contact) => (
+                <p key={contact.id} className="text-sm">
+                  <Link href="/contacts" className="font-medium underline">
+                    {contact.name}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {contact.company?.name ?? "No company"} ·{" "}
+                    {contact.nextFollowUpAt ? formatUkDateTime(contact.nextFollowUpAt) : ""}
                   </span>
                 </p>
               ))}
