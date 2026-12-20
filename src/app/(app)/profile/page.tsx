@@ -1,15 +1,11 @@
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { createResumeVersion, setActiveResume } from "@/app/actions/profile";
 import { ProfileForm } from "@/components/profile-form";
+import { ResumeForm } from "@/components/resume-form";
+import { ResumeItem } from "@/components/resume-item";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeading } from "@/components/page-heading";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -54,22 +50,15 @@ export default async function ProfilePage() {
         <CardContent className="space-y-6">
           <ul className="space-y-3">
             {resumes.map((r) => (
-              <li key={r.id} className="rounded-md border p-4">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{r.name}</span>
-                  {r.isActive && <Badge>Active</Badge>}
-                  {!r.isActive && (
-                    <form action={setActiveResume.bind(null, r.id)}>
-                      <Button type="submit" variant="outline" size="sm">
-                        Set active
-                      </Button>
-                    </form>
-                  )}
-                </div>
-                <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
-                  {r.content}
-                </pre>
-              </li>
+              <ResumeItem
+                key={r.id}
+                resume={{
+                  id: r.id,
+                  name: r.name,
+                  content: r.content,
+                  isActive: r.isActive,
+                }}
+              />
             ))}
             {resumes.length === 0 && (
               <EmptyState
@@ -79,21 +68,7 @@ export default async function ProfilePage() {
             )}
           </ul>
 
-          <form action={createResumeVersion} className="space-y-4 border-t pt-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Version name</Label>
-              <Input id="name" name="name" required placeholder="e.g. Full-stack — shortened" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="content">Markdown content</Label>
-              <Textarea id="content" name="content" rows={10} required />
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="isActive" value="true" />
-              Set as active resume
-            </label>
-            <Button type="submit">Add resume version</Button>
-          </form>
+          <ResumeForm />
         </CardContent>
       </Card>
     </div>

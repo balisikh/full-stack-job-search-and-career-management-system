@@ -24,7 +24,7 @@ const moreNav = [
   { href: "/goals", label: "Goals" },
   { href: "/reminders", label: "Reminders" },
   { href: "/profile", label: "Profile" },
-  { href: "/tools.html", label: "Project tools" },
+  { href: "/tools", label: "Project tools" },
 ];
 
 function isActive(pathname: string, href: string) {

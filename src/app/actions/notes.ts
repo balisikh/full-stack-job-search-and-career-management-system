@@ -12,7 +12,13 @@ const noteSchema = z.object({
   contactId: z.string().optional(),
 });
 
-export async function createNote(formData: FormData): Promise<void> {
+function revalidateNotePaths(applicationId?: string | null) {
+  if (applicationId) revalidatePath(`/applications/${applicationId}`);
+  revalidatePath("/companies");
+  revalidatePath("/contacts");
+}
+
+export async function createNote(formData: FormData) {
   const user = await requireUser();
   const parsed = noteSchema.safeParse({
     body: formData.get("body"),
@@ -20,30 +26,30 @@ export async function createNote(formData: FormData): Promise<void> {
     companyId: formData.get("companyId") || undefined,
     contactId: formData.get("contactId") || undefined,
   });
-  if (!parsed.success) return;
+  if (!parsed.success) return { error: "Note cannot be empty." };
 
   const { applicationId, companyId, contactId } = parsed.data;
   if (!applicationId && !companyId && !contactId) {
-    return;
+    return { error: "Link the note to an application, company, or contact." };
   }
 
   if (applicationId) {
     const app = await prisma.application.findFirst({
       where: { id: applicationId, userId: user.id },
     });
-    if (!app) return;
+    if (!app) return { error: "Application not found." };
   }
   if (companyId) {
     const company = await prisma.company.findFirst({
       where: { id: companyId, userId: user.id },
     });
-    if (!company) return;
+    if (!company) return { error: "Company not found." };
   }
   if (contactId) {
     const contact = await prisma.contact.findFirst({
       where: { id: contactId, userId: user.id },
     });
-    if (!contact) return;
+    if (!contact) return { error: "Contact not found." };
   }
 
   await prisma.note.create({
@@ -56,7 +62,33 @@ export async function createNote(formData: FormData): Promise<void> {
     },
   });
 
-  if (applicationId) revalidatePath(`/applications/${applicationId}`);
-  revalidatePath("/companies");
-  revalidatePath("/contacts");
+  revalidateNotePaths(applicationId);
+  return { success: true };
+}
+
+export async function updateNote(id: string, formData: FormData) {
+  const user = await requireUser();
+  const existing = await prisma.note.findFirst({ where: { id, userId: user.id } });
+  if (!existing) return { error: "Note not found." };
+
+  const body = formData.get("body")?.toString().trim() ?? "";
+  if (!body) return { error: "Note cannot be empty." };
+
+  await prisma.note.update({
+    where: { id },
+    data: { body },
+  });
+
+  revalidateNotePaths(existing.applicationId);
+  return { success: true };
+}
+
+export async function deleteNote(id: string) {
+  const user = await requireUser();
+  const existing = await prisma.note.findFirst({ where: { id, userId: user.id } });
+  if (!existing) return { error: "Note not found." };
+
+  await prisma.note.delete({ where: { id } });
+  revalidateNotePaths(existing.applicationId);
+  return { success: true };
 }

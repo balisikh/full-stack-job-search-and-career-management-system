@@ -4,26 +4,17 @@ import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { APPLICATION_STATUS_LABELS } from "@/lib/constants";
 import { updateApplication, deleteApplication } from "@/app/actions/applications";
-import { createNote } from "@/app/actions/notes";
-import { createInterview } from "@/app/actions/interviews";
 import { PageHeading } from "@/components/page-heading";
 import { ApplicationForm } from "@/components/application-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { formatUkDateTime } from "@/lib/format";
+import { formatUkDateTime, toDatetimeLocal } from "@/lib/format";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { StatusForm } from "@/components/status-form";
-
-function toDatetimeLocal(date?: Date | null) {
-  if (!date) return "";
-  const d = new Date(date);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+import { InterviewForm } from "@/components/interview-form";
+import { InterviewItem } from "@/components/interview-item";
+import { NoteForm } from "@/components/note-form";
+import { NoteItem } from "@/components/note-item";
 
 export default async function ApplicationDetailPage({
   params,
@@ -102,34 +93,22 @@ export default async function ApplicationDetailPage({
           <CardContent className="space-y-4">
             <ul className="space-y-2 text-sm">
               {application.interviews.map((i) => (
-                <li key={i.id} className="rounded-md border p-3">
-                  <p className="font-medium">{formatUkDateTime(i.scheduledAt)}</p>
-                  {i.type && <p className="text-muted-foreground">{i.type}</p>}
-                  {i.notes && <p className="mt-1 whitespace-pre-wrap">{i.notes}</p>}
-                </li>
+                <InterviewItem
+                  key={i.id}
+                  interview={{
+                    id: i.id,
+                    scheduledAtLabel: formatUkDateTime(i.scheduledAt),
+                    scheduledAtLocal: toDatetimeLocal(i.scheduledAt),
+                    type: i.type,
+                    notes: i.notes,
+                  }}
+                />
               ))}
               {application.interviews.length === 0 && (
                 <p className="text-muted-foreground">No interviews yet.</p>
               )}
             </ul>
-            <form action={createInterview} className="space-y-3 border-t pt-4">
-              <input type="hidden" name="applicationId" value={application.id} />
-              <div className="space-y-2">
-                <Label htmlFor="scheduledAt">Scheduled at</Label>
-                <Input id="scheduledAt" name="scheduledAt" type="datetime-local" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="type">Type</Label>
-                <Input id="type" name="type" placeholder="Phone, technical, onsite…" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes</Label>
-                <Textarea id="notes" name="notes" rows={3} />
-              </div>
-              <Button type="submit" size="sm">
-                Add interview
-              </Button>
-            </form>
+            <InterviewForm applicationId={application.id} />
           </CardContent>
         </Card>
 
@@ -140,24 +119,20 @@ export default async function ApplicationDetailPage({
           <CardContent className="space-y-4">
             <ul className="space-y-2 text-sm">
               {application.noteRecords.map((n) => (
-                <li key={n.id} className="rounded-md border p-3 whitespace-pre-wrap">
-                  {n.body}
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {formatUkDateTime(n.createdAt)}
-                  </p>
-                </li>
+                <NoteItem
+                  key={n.id}
+                  note={{
+                    id: n.id,
+                    body: n.body,
+                    createdAtLabel: formatUkDateTime(n.createdAt),
+                  }}
+                />
               ))}
+              {application.noteRecords.length === 0 && (
+                <p className="text-muted-foreground">No notes yet.</p>
+              )}
             </ul>
-            <form action={createNote} className="space-y-3 border-t pt-4">
-              <input type="hidden" name="applicationId" value={application.id} />
-              <div className="space-y-2">
-                <Label htmlFor="body">Add note</Label>
-                <Textarea id="body" name="body" rows={3} required />
-              </div>
-              <Button type="submit" size="sm">
-                Save note
-              </Button>
-            </form>
+            <NoteForm applicationId={application.id} />
             <div className="border-t pt-4">
               <p className="mb-2 text-sm font-medium">Status history</p>
               <ul className="space-y-1 text-xs text-muted-foreground">

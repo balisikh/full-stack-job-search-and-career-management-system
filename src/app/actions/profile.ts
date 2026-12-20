@@ -72,14 +72,14 @@ const resumeSchema = z.object({
   isActive: z.enum(["true", "false"]).optional(),
 });
 
-export async function createResumeVersion(formData: FormData): Promise<void> {
+export async function createResumeVersion(formData: FormData) {
   const user = await requireUser();
   const parsed = resumeSchema.safeParse({
     name: formData.get("name"),
     content: formData.get("content"),
     isActive: formData.get("isActive")?.toString(),
   });
-  if (!parsed.success) return;
+  if (!parsed.success) return { error: "Name and content are required." };
 
   const isActive = parsed.data.isActive === "true";
 
@@ -100,6 +100,56 @@ export async function createResumeVersion(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/profile");
+  return { success: true };
+}
+
+export async function updateResumeVersion(id: string, formData: FormData) {
+  const user = await requireUser();
+  const existing = await prisma.resumeVersion.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!existing) return { error: "Resume not found." };
+
+  const parsed = resumeSchema.safeParse({
+    name: formData.get("name"),
+    content: formData.get("content"),
+    isActive: formData.get("isActive")?.toString(),
+  });
+  if (!parsed.success) return { error: "Name and content are required." };
+
+  const isActive = parsed.data.isActive === "true" || existing.isActive;
+
+  if (parsed.data.isActive === "true") {
+    await prisma.resumeVersion.updateMany({
+      where: { userId: user.id },
+      data: { isActive: false },
+    });
+  }
+
+  await prisma.resumeVersion.update({
+    where: { id },
+    data: {
+      name: parsed.data.name.trim(),
+      content: parsed.data.content,
+      isActive,
+    },
+  });
+
+  revalidatePath("/profile");
+  return { success: true };
+}
+
+export async function deleteResumeVersion(id: string) {
+  const user = await requireUser();
+  const existing = await prisma.resumeVersion.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!existing) return { error: "Resume not found." };
+
+  await prisma.resumeVersion.delete({ where: { id } });
+  revalidatePath("/profile");
+  revalidatePath("/applications");
+  return { success: true };
 }
 
 export async function setActiveResume(id: string): Promise<void> {

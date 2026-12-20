@@ -11,14 +11,16 @@ const companySchema = z.object({
   notes: z.string().optional(),
 });
 
-export async function createCompany(formData: FormData): Promise<void> {
+export async function createCompany(formData: FormData) {
   const user = await requireUser();
   const parsed = companySchema.safeParse({
     name: formData.get("name"),
     website: formData.get("website") || "",
     notes: formData.get("notes") || undefined,
   });
-  if (!parsed.success) return;
+  if (!parsed.success) {
+    return { error: "Company name is required. Check the website URL." };
+  }
 
   try {
     await prisma.company.create({
@@ -30,10 +32,11 @@ export async function createCompany(formData: FormData): Promise<void> {
       },
     });
   } catch {
-    return;
+    return { error: "A company with this name already exists." };
   }
 
   revalidatePath("/companies");
+  return { success: true };
 }
 
 export async function updateCompany(id: string, formData: FormData) {

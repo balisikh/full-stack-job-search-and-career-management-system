@@ -43,7 +43,7 @@ export async function computeGoalProgress(userId: string, goal: Goal): Promise<n
         application: { userId },
         scheduledAt: {
           gte: goal.periodStart,
-          lte: goal.periodEnd,
+          lte: goal.periodEnd < new Date() ? goal.periodEnd : new Date(),
         },
       },
     });

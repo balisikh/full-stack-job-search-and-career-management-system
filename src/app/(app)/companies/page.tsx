@@ -4,13 +4,12 @@ import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { extractTech } from "@/lib/tech";
 import { cn } from "@/lib/utils";
-import { createCompany } from "@/app/actions/companies";
 import { CompanyActions } from "@/components/company-actions";
+import { CompanyForm } from "@/components/company-form";
 import { PageHeading } from "@/components/page-heading";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 
 function companyTags(notes: string | null): string[] {
   if (!notes) return [];
@@ -74,28 +73,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
           <Plus className="size-4 transition-transform group-open:rotate-45" aria-hidden="true" />
           Add company
         </summary>
-        <form action={createCompany} className="grid gap-4 border-t p-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
-            <Input id="name" name="name" required />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="website">Website</Label>
-            <Input id="website" name="website" type="url" placeholder="https://" />
-          </div>
-          <div className="space-y-2 md:col-span-2">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea
-              id="notes"
-              name="notes"
-              rows={3}
-              placeholder="e.g. UK fintech · Stack: PHP, MySQL, JavaScript"
-            />
-          </div>
-          <Button type="submit" className="w-fit md:col-span-2">
-            Save company
-          </Button>
-        </form>
+        <CompanyForm />
       </details>
 
       <div className="space-y-3">

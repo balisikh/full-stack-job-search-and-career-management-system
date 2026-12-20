@@ -1,53 +1,75 @@
-# Job Search & Career Management System
+# Career Compass
 
-A candidate-side workspace for a job search in the United Kingdom. Salaries are in pounds, and dates and times use UK formatting in the Europe/London timezone. Each account tracks vacancies, applications, companies, HR contacts, interview preparation, dates, follow-ups, assessment deadlines, salary, notes, and documents.
+A candidate-side job search workspace for the United Kingdom. Salaries are in pounds, and dates use UK formatting in the Europe/London timezone. Each account tracks applications, companies, contacts, interviews, notes, goals, reminders, and resume versions.
+
+Live site: [https://full-stack-job-search-and-career-ma.vercel.app](https://full-stack-job-search-and-career-ma.vercel.app)
+
+Local Cursor and `npm run dev` / `npm start` use port **8766**: [http://localhost:8766](http://localhost:8766)
 
 ## What you can do
 
 - Track applications on a kanban pipeline and in a searchable list
-- Save job vacancies, then start an application from one
-- Move stages with drag and drop
-- Record interview dates and preparation notes
-- Set follow-ups and assessment deadlines on a calendar
-- Compare posted, expected, and offered salary
-- Keep recruiter and HR contact details
-- Attach notes and documents
-- Review application statistics on the dashboard
-
-Search, stage changes, notes, interviews, documents, and the calendar use AJAX.
+- Record companies, contacts, interviews, and notes, then edit or delete them
+- Set follow-ups, goals, and reminders
+- Keep resume versions and match skills against a job description
+- Review application statistics on the dashboard and analytics pages
 
 ## Stack
 
-- HTML5, CSS3, and JavaScript
-- jQuery and AJAX
-- Bootstrap 5
-- PHP and MySQL
-- Git and GitHub
+- Next.js, React, and TypeScript
+- Tailwind CSS
+- Prisma and PostgreSQL
+- Auth.js
+- Git, GitHub, and Vercel
 
-## Run it
+The older PHP and MySQL coursework app still lives in `career/`. The Next.js app is the one to run and deploy.
 
-1. Start MySQL:
+## Local setup
 
-```bash
-docker compose up -d mysql
-```
-
-2. Create the schema and demo account:
+1. Copy the example environment file and set a secret:
 
 ```bash
-php career/setup.php
+cp .env.example .env
 ```
 
-3. Start the site:
+On Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Generate `AUTH_SECRET` with `openssl rand -base64 32`, or any long random string.
+
+2. Point `DATABASE_URL` at a PostgreSQL database. The example uses:
+
+```text
+postgresql://career:career@localhost:5432/career?schema=public
+```
+
+3. Install dependencies, create the schema, and seed the demo account:
 
 ```bash
-php -S localhost:8080 -t career
+npm install
+npx prisma db push
+npm run db:seed
 ```
 
-Open http://localhost:8080. Demo login: `demo@example.com` / `demo12345`.
+4. Start the app:
 
-`npm run career` starts the same PHP server. Uploaded documents are stored in `storage/uploads` and are not committed.
+```bash
+npm run dev
+```
 
-## Earlier Next.js interface
+Open [http://localhost:8766](http://localhost:8766). Demo login: `demo@example.com` / `demo12345`.
 
-The repository also contains a Next.js and PostgreSQL interface from the first build. The candidate system above is the PHP and MySQL application in `career/`.
+`npm start` also serves on port 8766 after `npm run build`.
+
+## Optional PHP coursework app
+
+`career/` is the earlier PHP and MySQL interface. It is separate from the Next.js app and is not required for local development or the Vercel deploy.
+
+`npm run career` starts that PHP server on port 8080 if PHP is installed. Local MySQL on this machine did not accept the documented `career` / `career` login, so treat those credentials as unverified until MySQL is configured.
+
+## Deploy
+
+Pushes to `master` on GitHub deploy to the Vercel live site. Set `DATABASE_URL` and `AUTH_SECRET` in the Vercel project environment.
