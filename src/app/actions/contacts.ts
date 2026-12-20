@@ -27,6 +27,8 @@ function revalidateContactPaths() {
   revalidatePath("/today");
   revalidatePath("/calendar");
   revalidatePath("/reminders");
+  revalidatePath("/applications");
+  revalidatePath("/companies");
 }
 
 export async function createContact(formData: FormData) {

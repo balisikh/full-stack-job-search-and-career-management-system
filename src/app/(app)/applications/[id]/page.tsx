@@ -17,6 +17,7 @@ import { NoteForm } from "@/components/note-form";
 import { NoteItem } from "@/components/note-item";
 import { DocumentForm } from "@/components/document-form";
 import { DocumentList } from "@/components/document-list";
+import { ApplicationContacts } from "@/components/application-contacts";
 
 export default async function ApplicationDetailPage({
   params,
@@ -37,12 +38,13 @@ export default async function ApplicationDetailPage({
         orderBy: { createdAt: "desc" },
         select: { id: true, originalName: true, kind: true, sizeBytes: true },
       },
+      contacts: { orderBy: { name: "asc" } },
     },
   });
 
   if (!application) notFound();
 
-  const [resumes, templates] = await Promise.all([
+  const [resumes, templates, contacts] = await Promise.all([
     prisma.resumeVersion.findMany({
       where: { userId: user.id },
       orderBy: { updatedAt: "desc" },
@@ -53,7 +55,13 @@ export default async function ApplicationDetailPage({
       orderBy: { updatedAt: "desc" },
       select: { id: true, name: true, body: true },
     }),
+    prisma.contact.findMany({
+      where: { userId: user.id },
+      include: { company: { select: { name: true } } },
+      orderBy: { name: "asc" },
+    }),
   ]);
+  const linkedIds = new Set(application.contacts.map((contact) => contact.id));
 
   const boundUpdate = updateApplication.bind(null, id);
 
@@ -62,6 +70,7 @@ export default async function ApplicationDetailPage({
       <PageHeading
         title={application.title}
         description={application.company.name}
+
         actions={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -77,6 +86,12 @@ export default async function ApplicationDetailPage({
           </div>
         }
       />
+
+      <p className="text-sm">
+        <Link href={`/companies/${application.companyId}`} className="underline">
+          {application.company.name}
+        </Link>
+      </p>
 
       <div className="flex flex-wrap items-end gap-3">
         <Badge>{APPLICATION_STATUS_LABELS[application.status]}</Badge>
@@ -119,6 +134,30 @@ export default async function ApplicationDetailPage({
               resumeVersionId: application.resumeVersionId ?? "",
               followUpAt: toDatetimeLocal(application.followUpAt),
             }}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Contacts</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ApplicationContacts
+            applicationId={application.id}
+            linked={application.contacts.map((contact) => ({
+              id: contact.id,
+              name: contact.name,
+              role: contact.role,
+              email: contact.email,
+            }))}
+            available={contacts
+              .filter((contact) => !linkedIds.has(contact.id))
+              .map((contact) => ({
+                id: contact.id,
+                name: contact.name,
+                companyName: contact.company?.name ?? null,
+              }))}
           />
         </CardContent>
       </Card>

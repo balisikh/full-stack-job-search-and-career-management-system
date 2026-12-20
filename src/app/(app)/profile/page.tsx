@@ -9,8 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DocumentForm } from "@/components/document-form";
 import { DocumentList } from "@/components/document-list";
 import { CoverLetterTemplateForm } from "@/components/cover-letter-template-form";
-import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
-import { deleteCoverLetterTemplate } from "@/app/actions/templates";
+import { CoverLetterTemplateItem } from "@/components/cover-letter-template-item";
+import { PasswordForm } from "@/components/password-form";
 
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -96,21 +96,14 @@ export default async function ProfilePage() {
           ) : (
             <ul className="space-y-3">
               {templates.map((template) => (
-                <li key={template.id} className="rounded-lg border p-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="font-medium">{template.name}</p>
-                    <ConfirmDeleteButton
-                      action={async () => {
-                        "use server";
-                        await deleteCoverLetterTemplate(template.id);
-                      }}
-                      confirmMessage={`Delete ${template.name}?`}
-                    />
-                  </div>
-                  <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
-                    {template.body}
-                  </pre>
-                </li>
+                <CoverLetterTemplateItem
+                  key={template.id}
+                  template={{
+                    id: template.id,
+                    name: template.name,
+                    body: template.body,
+                  }}
+                />
               ))}
             </ul>
           )}
@@ -125,6 +118,15 @@ export default async function ProfilePage() {
         <CardContent className="space-y-4">
           <DocumentList documents={documents} />
           <DocumentForm defaultKind="CV" />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Password</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <PasswordForm />
         </CardContent>
       </Card>
     </div>

@@ -167,10 +167,11 @@ model Contact {
   lastContactedAt DateTime?
   nextFollowUpAt  DateTime?
 
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  company     Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
-  noteRecords Note[]
-  reminders   Reminder[]
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company      Company?      @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  noteRecords  Note[]
+  reminders    Reminder[]
+  applications Application[] @relation("ApplicationContacts")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -228,6 +229,7 @@ model Application {
   reminders     Reminder[]
   prepNotes     PrepNote[]
   documents     Document[]
+  contacts      Contact[]      @relation("ApplicationContacts")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

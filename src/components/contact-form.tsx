@@ -12,8 +12,10 @@ type Result = { error?: string; success?: boolean } | null;
 
 export function ContactForm({
   companies,
+  defaultCompanyId = "",
 }: {
   companies: { id: string; name: string }[];
+  defaultCompanyId?: string;
 }) {
   const [state, formAction, pending] = useActionState<Result, FormData>(
     async (_prev, formData) => createContact(formData),
@@ -28,7 +30,7 @@ export function ContactForm({
       </div>
       <div className="space-y-2">
         <Label htmlFor="companyId">Company</Label>
-        <select id="companyId" name="companyId" className={selectClass} defaultValue="">
+        <select id="companyId" name="companyId" className={selectClass} defaultValue={defaultCompanyId}>
           <option value="">None</option>
           {companies.map((company) => (
             <option key={company.id} value={company.id}>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { PageHeading } from "@/components/page-heading";
@@ -5,14 +6,36 @@ import { ContactForm } from "@/components/contact-form";
 import { ContactActions } from "@/components/contact-actions";
 import { EmptyState } from "@/components/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatUkDateTime, toDatetimeLocal } from "@/lib/format";
 
-export default async function ContactsPage() {
+export default async function ContactsPage({
+  searchParams,
+}: PageProps<"/contacts">) {
   const user = await requireUser();
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim() : "";
+
   const [contacts, companies] = await Promise.all([
     prisma.contact.findMany({
-      where: { userId: user.id },
-      include: { company: true },
+      where: {
+        userId: user.id,
+        ...(q && {
+          OR: [
+            { name: { contains: q, mode: "insensitive" as const } },
+            { email: { contains: q, mode: "insensitive" as const } },
+            { role: { contains: q, mode: "insensitive" as const } },
+            { notes: { contains: q, mode: "insensitive" as const } },
+            { company: { name: { contains: q, mode: "insensitive" as const } } },
+          ],
+        }),
+      },
+      include: {
+        company: true,
+        applications: { select: { id: true, title: true }, orderBy: { updatedAt: "desc" } },
+      },
       orderBy: { name: "asc" },
     }),
     prisma.company.findMany({
@@ -34,10 +57,35 @@ export default async function ContactsPage() {
         </CardContent>
       </Card>
 
+      <form role="search" className="flex flex-wrap items-end gap-3">
+        <div className="min-w-56 flex-1 space-y-1.5">
+          <Label htmlFor="q">Search contacts</Label>
+          <Input
+            id="q"
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder="Name, role, company, email or notes"
+          />
+        </div>
+        <Button type="submit">Search</Button>
+        {q && (
+          <Link href="/contacts" className={buttonVariants({ variant: "ghost" })}>
+            Clear
+          </Link>
+        )}
+      </form>
+
       {contacts.length === 0 ? (
         <EmptyState
-          title="No contacts yet"
-          description="Add a recruiter or hiring manager so follow-ups stay attached to a person."
+          title={q ? "No matching contacts" : "No contacts yet"}
+          description={
+            q
+              ? "Clear the search or add a recruiter, hiring manager, or referral."
+              : "Add a recruiter or hiring manager so follow-ups stay attached to a person."
+          }
+          actionHref={q ? "/contacts" : undefined}
+          actionLabel={q ? "Clear search" : undefined}
         />
       ) : (
         <ul className="grid gap-4">
@@ -60,6 +108,19 @@ export default async function ContactsPage() {
                     Next follow-up:{" "}
                     {contact.nextFollowUpAt ? formatUkDateTime(contact.nextFollowUpAt) : "Not set"}
                   </p>
+                  {contact.applications.length > 0 && (
+                    <p className="mt-1 text-sm">
+                      Roles:{" "}
+                      {contact.applications.map((application, index) => (
+                        <span key={application.id}>
+                          {index > 0 ? ", " : ""}
+                          <Link href={`/applications/${application.id}`} className="underline">
+                            {application.title}
+                          </Link>
+                        </span>
+                      ))}
+                    </p>
+                  )}
                   {contact.notes && (
                     <p className="mt-2 whitespace-pre-wrap text-sm">{contact.notes}</p>
                   )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { deleteCompany, updateCompany } from "@/app/actions/companies";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,14 @@ type Company = {
 
 type Result = { error?: string; success?: boolean } | null;
 
-export function CompanyActions({ company }: { company: Company }) {
+export function CompanyActions({
+  company,
+  afterDeleteHref,
+}: {
+  company: Company;
+  afterDeleteHref?: string;
+}) {
+  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, startDelete] = useTransition();
@@ -37,6 +45,7 @@ export function CompanyActions({ company }: { company: Company }) {
     startDelete(async () => {
       const result = await deleteCompany(company.id);
       if (result.error) setDeleteError(result.error);
+      else if (afterDeleteHref) router.push(afterDeleteHref);
     });
   }
 

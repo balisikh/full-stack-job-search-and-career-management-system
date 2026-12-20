@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { signIn } from "@/auth";
 import { AuthError } from "next-auth";
+import { requireUser } from "@/lib/authz";
 
 const registerSchema = z.object({
   name: z.string().min(1).max(120),
@@ -70,5 +71,36 @@ export async function loginUser(formData: FormData) {
     }
     throw err;
   }
+  return { success: true };
+}
+
+export async function changePassword(formData: FormData) {
+  const user = await requireUser();
+  const currentPassword = formData.get("currentPassword")?.toString() ?? "";
+  const newPassword = formData.get("newPassword")?.toString() ?? "";
+  const confirmPassword = formData.get("confirmPassword")?.toString() ?? "";
+
+  if (newPassword.length < 8 || newPassword.length > 128) {
+    return { error: "Use a new password with 8 to 128 characters." };
+  }
+  if (newPassword !== confirmPassword) {
+    return { error: "The new passwords do not match." };
+  }
+
+  const account = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { passwordHash: true },
+  });
+  if (!account?.passwordHash) {
+    return { error: "This account cannot change a password." };
+  }
+
+  const valid = await bcrypt.compare(currentPassword, account.passwordHash);
+  if (!valid) return { error: "The current password is incorrect." };
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await bcrypt.hash(newPassword, 12) },
+  });
   return { success: true };
 }

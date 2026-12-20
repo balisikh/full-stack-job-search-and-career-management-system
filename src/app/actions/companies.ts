@@ -65,6 +65,7 @@ export async function updateCompany(id: string, formData: FormData) {
   }
 
   revalidatePath("/companies");
+  revalidatePath(`/companies/${id}`);
   return { success: true };
 }
 

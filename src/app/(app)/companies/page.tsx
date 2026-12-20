@@ -144,7 +144,11 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
           {visible.map((c) => (
             <li key={c.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-xs">
               <div>
-                <h2 className="font-semibold leading-snug">{c.name}</h2>
+                <h2 className="font-semibold leading-snug">
+                  <Link href={`/companies/${c.id}`} className="hover:underline">
+                    {c.name}
+                  </Link>
+                </h2>
                 {c.category ? (
                   <p className="text-sm text-muted-foreground">{c.category}</p>
                 ) : (
