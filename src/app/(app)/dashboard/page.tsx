@@ -9,7 +9,8 @@ import {
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUS_STYLES,
 } from "@/lib/constants";
-import { computeGoalProgress } from "@/lib/goals";
+import { computeGoalProgress, GOAL_TYPE_LABELS } from "@/lib/goals";
+import { formatUkDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,7 +95,7 @@ export default async function DashboardPage() {
           return (
             <li key={status}>
               <Link
-                href="/applications"
+                href={`/applications?status=${status}`}
                 className={cn(
                   "flex h-full flex-col gap-3 rounded-xl border border-l-4 bg-card p-4 shadow-xs transition-shadow hover:shadow-md",
                   styles.accent,
@@ -143,9 +144,7 @@ export default async function DashboardPage() {
             {goalProgress.map(({ goal, progress }) => (
               <div key={goal.id} className="flex items-center justify-between text-sm">
                 <span>
-                  {goal.type === "CUSTOM"
-                    ? goal.customLabel
-                    : goal.type.replaceAll("_", " ").toLowerCase()}
+                  {goal.type === "CUSTOM" ? goal.customLabel : GOAL_TYPE_LABELS[goal.type]}
                 </span>
                 <Badge variant="outline">
                   {progress} / {goal.targetCount}
@@ -169,7 +168,7 @@ export default async function DashboardPage() {
                   {i.application.title}
                 </Link>
                 <p className="text-muted-foreground">
-                  {i.application.company.name} · {i.scheduledAt.toLocaleString()}
+                  {i.application.company.name} · {formatUkDateTime(i.scheduledAt)}
                 </p>
               </div>
             ))}
@@ -183,7 +182,10 @@ export default async function DashboardPage() {
           <CardContent className="space-y-2">
             {reminders.map((r) => (
               <p key={r.id} className="text-sm">
-                {r.title} · {r.dueAt.toLocaleString()}
+                <Link href="/reminders" className="underline">
+                  {r.title}
+                </Link>{" "}
+                · {formatUkDateTime(r.dueAt)}
               </p>
             ))}
             {followUps.map((a) => (
@@ -192,7 +194,7 @@ export default async function DashboardPage() {
                 <Link href={`/applications/${a.id}`} className="underline">
                   {a.title}
                 </Link>{" "}
-                · {a.followUpAt?.toLocaleString()}
+                · {a.followUpAt ? formatUkDateTime(a.followUpAt) : ""}
               </p>
             ))}
             {reminders.length === 0 && followUps.length === 0 && (

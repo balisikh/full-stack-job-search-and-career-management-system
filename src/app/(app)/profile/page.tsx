@@ -1,10 +1,8 @@
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import {
-  updateProfile,
-  createResumeVersion,
-  setActiveResume,
-} from "@/app/actions/profile";
+import { createResumeVersion, setActiveResume } from "@/app/actions/profile";
+import { ProfileForm } from "@/components/profile-form";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeading } from "@/components/page-heading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,62 +33,17 @@ export default async function ProfilePage() {
           <CardTitle className="text-base">Career profile</CardTitle>
         </CardHeader>
         <CardContent>
-          <form action={updateProfile} className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="headline">Headline</Label>
-              <Input id="headline" name="headline" defaultValue={profile?.headline ?? ""} />
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="summary">Summary</Label>
-              <Textarea id="summary" name="summary" rows={5} defaultValue={profile?.summary ?? ""} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="linkedInUrl">LinkedIn</Label>
-              <Input
-                id="linkedInUrl"
-                name="linkedInUrl"
-                type="url"
-                defaultValue={profile?.linkedInUrl ?? ""}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="githubUrl">GitHub</Label>
-              <Input
-                id="githubUrl"
-                name="githubUrl"
-                type="url"
-                defaultValue={profile?.githubUrl ?? ""}
-              />
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="websiteUrl">Website</Label>
-              <Input
-                id="websiteUrl"
-                name="websiteUrl"
-                type="url"
-                defaultValue={profile?.websiteUrl ?? ""}
-              />
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="skills">Skills (comma-separated)</Label>
-              <Input
-                id="skills"
-                name="skills"
-                defaultValue={profile?.skills.join(", ") ?? ""}
-              />
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="targetRoles">Target roles (comma-separated)</Label>
-              <Input
-                id="targetRoles"
-                name="targetRoles"
-                defaultValue={profile?.targetRoles.join(", ") ?? ""}
-              />
-            </div>
-            <Button type="submit" className="w-fit">
-              Save profile
-            </Button>
-          </form>
+          <ProfileForm
+            defaults={{
+              headline: profile?.headline ?? "",
+              summary: profile?.summary ?? "",
+              linkedInUrl: profile?.linkedInUrl ?? "",
+              githubUrl: profile?.githubUrl ?? "",
+              websiteUrl: profile?.websiteUrl ?? "",
+              skills: profile?.skills.join(", ") ?? "",
+              targetRoles: profile?.targetRoles.join(", ") ?? "",
+            }}
+          />
         </CardContent>
       </Card>
 
@@ -119,7 +72,10 @@ export default async function ProfilePage() {
               </li>
             ))}
             {resumes.length === 0 && (
-              <p className="text-sm text-muted-foreground">No resume versions yet.</p>
+              <EmptyState
+                title="No resume versions yet"
+                description="Add a Markdown resume so applications can point at the version you used."
+              />
             )}
           </ul>
 

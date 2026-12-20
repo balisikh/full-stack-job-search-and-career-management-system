@@ -39,7 +39,7 @@ export function KanbanBoard({ applications }: { applications: KanbanApplication[
   return (
     <div
       aria-busy={isPending}
-      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      className="flex gap-4 overflow-x-auto pb-2 xl:grid xl:grid-cols-4 xl:overflow-visible"
     >
       {APPLICATION_STATUSES.map((status) => {
         const column = optimistic.filter((a) => a.status === status);
@@ -59,7 +59,7 @@ export function KanbanBoard({ applications }: { applications: KanbanApplication[
               move(e.dataTransfer.getData("text/plain"), status);
             }}
             className={cn(
-              "flex flex-col rounded-xl border bg-card p-3 shadow-xs transition-colors",
+              "flex min-w-64 shrink-0 flex-col rounded-xl border bg-card p-3 shadow-xs transition-colors xl:min-w-0",
               dropTarget === status && "border-primary bg-accent/50",
             )}
           >

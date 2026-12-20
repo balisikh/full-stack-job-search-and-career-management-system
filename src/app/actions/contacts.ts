@@ -14,7 +14,7 @@ const contactSchema = z.object({
   notes: z.string().optional(),
 });
 
-export async function createContact(formData: FormData): Promise<void> {
+export async function createContact(formData: FormData) {
   const user = await requireUser();
   const parsed = contactSchema.safeParse({
     name: formData.get("name"),
@@ -24,13 +24,13 @@ export async function createContact(formData: FormData): Promise<void> {
     companyId: formData.get("companyId") || undefined,
     notes: formData.get("notes") || undefined,
   });
-  if (!parsed.success) return;
+  if (!parsed.success) return { error: "Name is required. Check the email format." };
 
   if (parsed.data.companyId) {
     const company = await prisma.company.findFirst({
       where: { id: parsed.data.companyId, userId: user.id },
     });
-    if (!company) return;
+    if (!company) return { error: "Company not found." };
   }
 
   await prisma.contact.create({
@@ -46,6 +46,7 @@ export async function createContact(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/contacts");
+  return { success: true };
 }
 
 export async function updateContact(id: string, formData: FormData) {
@@ -76,5 +77,16 @@ export async function updateContact(id: string, formData: FormData) {
   });
 
   revalidatePath("/contacts");
+  return { success: true };
+}
+
+export async function deleteContact(id: string) {
+  const user = await requireUser();
+  const existing = await prisma.contact.findFirst({ where: { id, userId: user.id } });
+  if (!existing) return { error: "Contact not found." };
+
+  await prisma.contact.delete({ where: { id } });
+  revalidatePath("/contacts");
+  revalidatePath("/reminders");
   return { success: true };
 }

@@ -3,11 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { APPLICATION_STATUS_LABELS } from "@/lib/constants";
-import {
-  updateApplication,
-  updateApplicationStatus,
-  deleteApplication,
-} from "@/app/actions/applications";
+import { updateApplication, deleteApplication } from "@/app/actions/applications";
 import { createNote } from "@/app/actions/notes";
 import { createInterview } from "@/app/actions/interviews";
 import { PageHeading } from "@/components/page-heading";
@@ -18,7 +14,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { APPLICATION_STATUSES } from "@/lib/constants";
+import { formatUkDateTime } from "@/lib/format";
+import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
+import { StatusForm } from "@/components/status-form";
 
 function toDatetimeLocal(date?: Date | null) {
   if (!date) return "";
@@ -61,25 +59,16 @@ export default async function ApplicationDetailPage({
         title={application.title}
         description={application.company.name}
         actions={
-          <form action={deleteApplication.bind(null, id)}>
-            <Button type="submit" variant="destructive" size="sm">
-              Delete
-            </Button>
-          </form>
+          <ConfirmDeleteButton
+            action={deleteApplication.bind(null, id)}
+            confirmMessage={`Delete ${application.title}? This cannot be undone.`}
+          />
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-end gap-3">
         <Badge>{APPLICATION_STATUS_LABELS[application.status]}</Badge>
-        {APPLICATION_STATUSES.map((status) =>
-          status === application.status ? null : (
-            <form key={status} action={updateApplicationStatus.bind(null, id, status)}>
-              <Button type="submit" variant="outline" size="sm">
-                Mark {APPLICATION_STATUS_LABELS[status]}
-              </Button>
-            </form>
-          ),
-        )}
+        <StatusForm applicationId={application.id} status={application.status} />
       </div>
 
       <Card>
@@ -114,7 +103,7 @@ export default async function ApplicationDetailPage({
             <ul className="space-y-2 text-sm">
               {application.interviews.map((i) => (
                 <li key={i.id} className="rounded-md border p-3">
-                  <p className="font-medium">{i.scheduledAt.toLocaleString()}</p>
+                  <p className="font-medium">{formatUkDateTime(i.scheduledAt)}</p>
                   {i.type && <p className="text-muted-foreground">{i.type}</p>}
                   {i.notes && <p className="mt-1 whitespace-pre-wrap">{i.notes}</p>}
                 </li>
@@ -154,7 +143,7 @@ export default async function ApplicationDetailPage({
                 <li key={n.id} className="rounded-md border p-3 whitespace-pre-wrap">
                   {n.body}
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {n.createdAt.toLocaleString()}
+                    {formatUkDateTime(n.createdAt)}
                   </p>
                 </li>
               ))}
@@ -174,7 +163,7 @@ export default async function ApplicationDetailPage({
               <ul className="space-y-1 text-xs text-muted-foreground">
                 {application.statusChanges.map((s) => (
                   <li key={s.id}>
-                    {s.changedAt.toLocaleString()} —{" "}
+                    {formatUkDateTime(s.changedAt)} —{" "}
                     {s.fromStatus ? APPLICATION_STATUS_LABELS[s.fromStatus] : "New"} →{" "}
                     {APPLICATION_STATUS_LABELS[s.toStatus]}
                   </li>

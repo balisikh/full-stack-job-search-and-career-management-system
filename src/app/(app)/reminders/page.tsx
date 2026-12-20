@@ -1,12 +1,13 @@
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { createReminder, toggleReminderDone } from "@/app/actions/reminders";
+import { deleteReminder, toggleReminderDone } from "@/app/actions/reminders";
+import { formatUkDateTime } from "@/lib/format";
 import { PageHeading } from "@/components/page-heading";
+import { ReminderForm } from "@/components/reminder-form";
+import { EmptyState } from "@/components/empty-state";
+import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 
 export default async function RemindersPage() {
   const user = await requireUser();
@@ -36,78 +37,50 @@ export default async function RemindersPage() {
           <CardTitle className="text-base">New reminder</CardTitle>
         </CardHeader>
         <CardContent>
-          <form action={createReminder} className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="title">Title</Label>
-              <Input id="title" name="title" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="dueAt">Due</Label>
-              <Input id="dueAt" name="dueAt" type="datetime-local" required />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="applicationId">Application</Label>
-              <select
-                id="applicationId"
-                name="applicationId"
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-                defaultValue=""
-              >
-                <option value="">None</option>
-                {applications.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="contactId">Contact</Label>
-              <select
-                id="contactId"
-                name="contactId"
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-                defaultValue=""
-              >
-                <option value="">None</option>
-                {contacts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Button type="submit" className="w-fit">
-              Add reminder
-            </Button>
-          </form>
+          <ReminderForm applications={applications} contacts={contacts} />
         </CardContent>
       </Card>
 
-      <ul className="space-y-3">
-        {reminders.map((r) => (
-          <li key={r.id} className="flex items-start gap-3 rounded-md border bg-background p-4">
-            <form action={toggleReminderDone.bind(null, r.id, !r.done)}>
-              <Button type="submit" variant="ghost" size="sm" className="px-2">
-                <Checkbox checked={r.done} aria-label="Toggle done" />
-              </Button>
-            </form>
-            <div className={r.done ? "opacity-60 line-through" : ""}>
-              <p className="font-medium">{r.title}</p>
-              <p className="text-sm text-muted-foreground">{r.dueAt.toLocaleString()}</p>
-              {r.application && (
-                <p className="text-xs text-muted-foreground">App: {r.application.title}</p>
-              )}
-              {r.contact && (
-                <p className="text-xs text-muted-foreground">Contact: {r.contact.name}</p>
-              )}
-            </div>
-          </li>
-        ))}
-        {reminders.length === 0 && (
-          <p className="text-sm text-muted-foreground">No reminders yet.</p>
-        )}
-      </ul>
+      {reminders.length === 0 ? (
+        <EmptyState
+          title="No reminders yet"
+          description="Add a follow-up so due tasks appear on the dashboard."
+        />
+      ) : (
+        <ul className="space-y-3">
+          {reminders.map((reminder) => (
+            <li
+              key={reminder.id}
+              className="flex flex-wrap items-start justify-between gap-3 rounded-xl border bg-card p-4 shadow-xs"
+            >
+              <div className={reminder.done ? "opacity-60 line-through" : ""}>
+                <p className="font-medium">{reminder.title}</p>
+                <p className="text-sm text-muted-foreground">{formatUkDateTime(reminder.dueAt)}</p>
+                {reminder.application && (
+                  <p className="text-xs text-muted-foreground">App: {reminder.application.title}</p>
+                )}
+                {reminder.contact && (
+                  <p className="text-xs text-muted-foreground">Contact: {reminder.contact.name}</p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <form action={toggleReminderDone.bind(null, reminder.id, !reminder.done)}>
+                  <Button type="submit" variant="outline" size="sm">
+                    {reminder.done ? "Mark open" : "Mark done"}
+                  </Button>
+                </form>
+                <ConfirmDeleteButton
+                  action={async () => {
+                    "use server";
+                    await deleteReminder(reminder.id);
+                  }}
+                  confirmMessage="Delete this reminder?"
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -24,7 +24,7 @@ function splitList(value?: string) {
   );
 }
 
-export async function updateProfile(formData: FormData): Promise<void> {
+export async function updateProfile(formData: FormData) {
   const user = await requireUser();
   const parsed = profileSchema.safeParse({
     headline: formData.get("headline") || undefined,
@@ -35,7 +35,9 @@ export async function updateProfile(formData: FormData): Promise<void> {
     skills: formData.get("skills") || undefined,
     targetRoles: formData.get("targetRoles") || undefined,
   });
-  if (!parsed.success) return;
+  if (!parsed.success) {
+    return { error: "Check the LinkedIn, GitHub, and website URLs." };
+  }
 
   await prisma.profile.upsert({
     where: { userId: user.id },
@@ -61,6 +63,7 @@ export async function updateProfile(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/profile");
+  return { success: true };
 }
 
 const resumeSchema = z.object({

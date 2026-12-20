@@ -14,7 +14,7 @@ const goalSchema = z.object({
   customLabel: z.string().optional(),
 });
 
-export async function createGoal(formData: FormData): Promise<void> {
+export async function createGoal(formData: FormData) {
   const user = await requireUser();
   const parsed = goalSchema.safeParse({
     type: formData.get("type"),
@@ -22,10 +22,10 @@ export async function createGoal(formData: FormData): Promise<void> {
     targetCount: formData.get("targetCount"),
     customLabel: formData.get("customLabel") || undefined,
   });
-  if (!parsed.success) return;
+  if (!parsed.success) return { error: "Check the goal type, period, and target." };
 
   if (parsed.data.type === "CUSTOM" && !parsed.data.customLabel?.trim()) {
-    return;
+    return { error: "Custom goals need a label." };
   }
 
   const { periodStart, periodEnd } = getPeriodBounds(
@@ -46,6 +46,18 @@ export async function createGoal(formData: FormData): Promise<void> {
 
   revalidatePath("/goals");
   revalidatePath("/dashboard");
+  return { success: true };
+}
+
+export async function deleteGoal(id: string) {
+  const user = await requireUser();
+  const goal = await prisma.goal.findFirst({ where: { id, userId: user.id } });
+  if (!goal) return { error: "Goal not found." };
+
+  await prisma.goal.delete({ where: { id } });
+  revalidatePath("/goals");
+  revalidatePath("/dashboard");
+  return { success: true };
 }
 
 export async function updateCustomGoalProgressFromForm(

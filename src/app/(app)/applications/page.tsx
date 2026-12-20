@@ -21,9 +21,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { KanbanBoard } from "@/components/kanban-board";
-
-const selectClass =
-  "flex h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs";
+import { EmptyState } from "@/components/empty-state";
+import { formatUkDate } from "@/lib/format";
+import { selectClass } from "@/lib/form-styles";
 
 export default async function ApplicationsPage({
   searchParams,
@@ -88,7 +88,12 @@ export default async function ApplicationsPage({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="status">Stage</Label>
-          <select id="status" name="status" defaultValue={status ?? ""} className={selectClass}>
+          <select
+            id="status"
+            name="status"
+            defaultValue={status ?? ""}
+            className={`${selectClass} w-auto`}
+          >
             <option value="">All stages</option>
             {APPLICATION_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -99,7 +104,12 @@ export default async function ApplicationsPage({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="company">Company</Label>
-          <select id="company" name="company" defaultValue={companyId} className={selectClass}>
+          <select
+            id="company"
+            name="company"
+            defaultValue={companyId}
+            className={`${selectClass} w-auto`}
+          >
             <option value="">All companies</option>
             {companies.map((c) => (
               <option key={c.id} value={c.id}>
@@ -121,47 +131,62 @@ export default async function ApplicationsPage({
           : `${total} application${total === 1 ? "" : "s"}`}
       </p>
 
-      <Tabs defaultValue="kanban">
-        <TabsList>
-          <TabsTrigger value="kanban">Board</TabsTrigger>
-          <TabsTrigger value="list">List</TabsTrigger>
-        </TabsList>
-        <TabsContent value="kanban" className="mt-4">
-          <KanbanBoard applications={applications} />
-        </TabsContent>
-        <TabsContent value="list" className="mt-4">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Role</TableHead>
-                <TableHead>Company</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Updated</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {applications.map((app) => (
-                <TableRow key={app.id}>
-                  <TableCell>
-                    <Link href={`/applications/${app.id}`} className="font-medium underline">
-                      {app.title}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{app.company.name}</TableCell>
-                  <TableCell>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${APPLICATION_STATUS_STYLES[app.status].badge}`}
-                    >
-                      {APPLICATION_STATUS_LABELS[app.status]}
-                    </span>
-                  </TableCell>
-                  <TableCell>{app.updatedAt.toLocaleDateString()}</TableCell>
+      {applications.length === 0 ? (
+        <EmptyState
+          title={filtered ? "No matching applications" : "No applications yet"}
+          description={
+            filtered
+              ? "Clear the filters or add a new role to keep the pipeline moving."
+              : "Save a posting or start an application to fill the board."
+          }
+          actionHref={filtered ? "/applications" : "/applications/new"}
+          actionLabel={filtered ? "Clear filters" : "New application"}
+        />
+      ) : (
+        <Tabs defaultValue="kanban">
+          <TabsList>
+            <TabsTrigger value="kanban">Board</TabsTrigger>
+            <TabsTrigger value="list">List</TabsTrigger>
+          </TabsList>
+          <TabsContent value="kanban" className="mt-4">
+            <KanbanBoard applications={applications} />
+          </TabsContent>
+          <TabsContent value="list" className="mt-4">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Company</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Updated</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TabsContent>
-      </Tabs>
+              </TableHeader>
+              <TableBody>
+                {applications.map((app) => (
+                  <TableRow key={app.id}>
+                    <TableCell>
+                      <Link href={`/applications/${app.id}`} className="font-medium underline">
+                        {app.title}
+                      </Link>
+                    </TableCell>
+                    <TableCell>{app.company.name}</TableCell>
+                    <TableCell>{app.location ?? "—"}</TableCell>
+                    <TableCell>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${APPLICATION_STATUS_STYLES[app.status].badge}`}
+                      >
+                        {APPLICATION_STATUS_LABELS[app.status]}
+                      </span>
+                    </TableCell>
+                    <TableCell>{formatUkDate(app.updatedAt)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TabsContent>
+        </Tabs>
+      )}
     </div>
   );
 }
