@@ -50,10 +50,18 @@ export default async function ApplicationDetailPage({
         title={application.title}
         description={application.company.name}
         actions={
-          <ConfirmDeleteButton
-            action={deleteApplication.bind(null, id)}
-            confirmMessage={`Delete ${application.title}? This cannot be undone.`}
-          />
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/applications/${id}/prep`}
+              className="inline-flex h-8 items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted"
+            >
+              Interview prep
+            </Link>
+            <ConfirmDeleteButton
+              action={deleteApplication.bind(null, id)}
+              confirmMessage={`Delete ${application.title}? This cannot be undone.`}
+            />
+          </div>
         }
       />
 
@@ -78,6 +86,16 @@ export default async function ApplicationDetailPage({
               jobUrl: application.jobUrl ?? "",
               location: application.location ?? "",
               salaryNotes: application.salaryNotes ?? "",
+              employmentType: application.employmentType ?? "",
+              workplace: application.workplace ?? "",
+              noticePeriod: application.noticePeriod ?? "",
+              sponsorship: application.sponsorship ?? "",
+              rightToWork:
+                application.rightToWork == null ? "" : application.rightToWork ? "true" : "false",
+              commute: application.commute ?? "",
+              offerSalary: application.offerSalary ?? "",
+              offerNotes: application.offerNotes ?? "",
+              offerDeadline: toDatetimeLocal(application.offerDeadline),
               resumeVersionId: application.resumeVersionId ?? "",
               followUpAt: toDatetimeLocal(application.followUpAt),
             }}

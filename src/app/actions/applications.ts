@@ -7,7 +7,12 @@ import type { ApplicationStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { findOrCreateCompany } from "@/lib/companies";
-import { APPLICATION_STATUSES } from "@/lib/constants";
+import {
+  APPLICATION_STATUSES,
+  EMPLOYMENT_TYPES,
+  SPONSORSHIP_OPTIONS,
+  WORKPLACES,
+} from "@/lib/constants";
 
 const applicationSchema = z.object({
   title: z.string().min(1).max(200),
@@ -16,9 +21,79 @@ const applicationSchema = z.object({
   jobUrl: z.string().url().optional().or(z.literal("")),
   location: z.string().optional(),
   salaryNotes: z.string().optional(),
+  employmentType: z.enum(["PERMANENT", "CONTRACT", "TEMPORARY", "INTERNSHIP"]).optional().or(z.literal("")),
+  workplace: z.enum(["ONSITE", "HYBRID", "REMOTE"]).optional().or(z.literal("")),
+  noticePeriod: z.string().optional(),
+  sponsorship: z.enum(["NOT_REQUIRED", "REQUIRED", "OFFERED", "UNKNOWN"]).optional().or(z.literal("")),
+  rightToWork: z.enum(["true", "false"]).optional().or(z.literal("")),
+  commute: z.string().optional(),
+  offerSalary: z.string().optional(),
+  offerNotes: z.string().optional(),
+  offerDeadline: z.string().optional(),
   resumeVersionId: z.string().optional(),
   followUpAt: z.string().optional(),
 });
+
+function readApplicationForm(formData: FormData) {
+  return applicationSchema.safeParse({
+    title: formData.get("title"),
+    companyName: formData.get("companyName"),
+    description: formData.get("description") || undefined,
+    jobUrl: formData.get("jobUrl") || "",
+    location: formData.get("location") || undefined,
+    salaryNotes: formData.get("salaryNotes") || undefined,
+    employmentType: formData.get("employmentType") || "",
+    workplace: formData.get("workplace") || "",
+    noticePeriod: formData.get("noticePeriod") || undefined,
+    sponsorship: formData.get("sponsorship") || "",
+    rightToWork: formData.get("rightToWork") || "",
+    commute: formData.get("commute") || undefined,
+    offerSalary: formData.get("offerSalary") || undefined,
+    offerNotes: formData.get("offerNotes") || undefined,
+    offerDeadline: formData.get("offerDeadline") || undefined,
+    resumeVersionId: formData.get("resumeVersionId")?.toString().trim() || undefined,
+    followUpAt: formData.get("followUpAt") || undefined,
+  });
+}
+
+function applicationDetails(data: z.infer<typeof applicationSchema>) {
+  return {
+    title: data.title.trim(),
+    description: data.description?.trim() || null,
+    jobUrl: data.jobUrl || null,
+    location: data.location?.trim() || null,
+    salaryNotes: data.salaryNotes?.trim() || null,
+    employmentType:
+      data.employmentType && EMPLOYMENT_TYPES.includes(data.employmentType)
+        ? data.employmentType
+        : null,
+    workplace: data.workplace && WORKPLACES.includes(data.workplace) ? data.workplace : null,
+    noticePeriod: data.noticePeriod?.trim() || null,
+    sponsorship:
+      data.sponsorship && SPONSORSHIP_OPTIONS.includes(data.sponsorship)
+        ? data.sponsorship
+        : null,
+    rightToWork: data.rightToWork === "true" ? true : data.rightToWork === "false" ? false : null,
+    commute: data.commute?.trim() || null,
+    offerSalary: data.offerSalary?.trim() || null,
+    offerNotes: data.offerNotes?.trim() || null,
+    offerDeadline: data.offerDeadline ? new Date(data.offerDeadline) : null,
+    resumeVersionId: data.resumeVersionId || null,
+    followUpAt: data.followUpAt ? new Date(data.followUpAt) : null,
+  };
+}
+
+function revalidateApplicationPaths(id?: string) {
+  revalidatePath("/applications");
+  revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/calendar");
+  revalidatePath("/offers");
+  if (id) {
+    revalidatePath(`/applications/${id}`);
+    revalidatePath(`/applications/${id}/prep`);
+  }
+}
 
 async function getOwnedApplication(userId: string, id: string) {
   return prisma.application.findFirst({ where: { id, userId } });
@@ -26,38 +101,20 @@ async function getOwnedApplication(userId: string, id: string) {
 
 export async function createApplication(formData: FormData) {
   const user = await requireUser();
-  const parsed = applicationSchema.safeParse({
-    title: formData.get("title"),
-    companyName: formData.get("companyName"),
-    description: formData.get("description") || undefined,
-    jobUrl: formData.get("jobUrl") || "",
-    location: formData.get("location") || undefined,
-    salaryNotes: formData.get("salaryNotes") || undefined,
-    resumeVersionId:
-      formData.get("resumeVersionId")?.toString().trim() || undefined,
-    followUpAt: formData.get("followUpAt") || undefined,
-  });
+  const parsed = readApplicationForm(formData);
 
   if (!parsed.success) {
     return { error: "Check required fields and URL format." };
   }
 
   const company = await findOrCreateCompany(user.id, parsed.data.companyName);
-  const followUpAt = parsed.data.followUpAt
-    ? new Date(parsed.data.followUpAt)
-    : undefined;
+  const details = applicationDetails(parsed.data);
 
   const app = await prisma.application.create({
     data: {
       userId: user.id,
       companyId: company.id,
-      title: parsed.data.title.trim(),
-      description: parsed.data.description?.trim() || null,
-      jobUrl: parsed.data.jobUrl || null,
-      location: parsed.data.location?.trim() || null,
-      salaryNotes: parsed.data.salaryNotes?.trim() || null,
-      resumeVersionId: parsed.data.resumeVersionId || null,
-      followUpAt,
+      ...details,
       status: "SAVED",
       statusChanges: {
         create: { toStatus: "SAVED" },
@@ -65,8 +122,7 @@ export async function createApplication(formData: FormData) {
     },
   });
 
-  revalidatePath("/applications");
-  revalidatePath("/dashboard");
+  revalidateApplicationPaths(app.id);
   redirect(`/applications/${app.id}`);
 }
 
@@ -75,41 +131,21 @@ export async function updateApplication(id: string, formData: FormData) {
   const existing = await getOwnedApplication(user.id, id);
   if (!existing) return { error: "Application not found." };
 
-  const parsed = applicationSchema.safeParse({
-    title: formData.get("title"),
-    companyName: formData.get("companyName"),
-    description: formData.get("description") || undefined,
-    jobUrl: formData.get("jobUrl") || "",
-    location: formData.get("location") || undefined,
-    salaryNotes: formData.get("salaryNotes") || undefined,
-    resumeVersionId:
-      formData.get("resumeVersionId")?.toString().trim() || undefined,
-    followUpAt: formData.get("followUpAt") || undefined,
-  });
+  const parsed = readApplicationForm(formData);
 
   if (!parsed.success) return { error: "Invalid application data." };
 
   const company = await findOrCreateCompany(user.id, parsed.data.companyName);
-  const followUpAt = parsed.data.followUpAt
-    ? new Date(parsed.data.followUpAt)
-    : null;
 
   await prisma.application.update({
     where: { id },
     data: {
-      title: parsed.data.title.trim(),
       companyId: company.id,
-      description: parsed.data.description?.trim() || null,
-      jobUrl: parsed.data.jobUrl || null,
-      location: parsed.data.location?.trim() || null,
-      salaryNotes: parsed.data.salaryNotes?.trim() || null,
-      resumeVersionId: parsed.data.resumeVersionId || null,
-      followUpAt,
+      ...applicationDetails(parsed.data),
     },
   });
 
-  revalidatePath(`/applications/${id}`);
-  revalidatePath("/applications");
+  revalidateApplicationPaths(id);
   return { success: true };
 }
 
@@ -143,9 +179,7 @@ export async function updateApplicationStatus(
     }),
   ]);
 
-  revalidatePath("/applications");
-  revalidatePath(`/applications/${id}`);
-  revalidatePath("/dashboard");
+  revalidateApplicationPaths(id);
 }
 
 export async function deleteApplication(id: string): Promise<void> {
@@ -154,7 +188,6 @@ export async function deleteApplication(id: string): Promise<void> {
   if (!existing) return;
 
   await prisma.application.delete({ where: { id } });
-  revalidatePath("/applications");
-  revalidatePath("/dashboard");
+  revalidateApplicationPaths();
   redirect("/applications");
 }

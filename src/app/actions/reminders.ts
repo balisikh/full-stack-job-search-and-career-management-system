@@ -47,6 +47,8 @@ export async function createReminder(formData: FormData) {
 
   revalidatePath("/reminders");
   revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/calendar");
   return { success: true };
 }
 
@@ -60,6 +62,8 @@ export async function deleteReminder(id: string) {
   await prisma.reminder.delete({ where: { id } });
   revalidatePath("/reminders");
   revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/calendar");
   return { success: true };
 }
 
@@ -73,4 +77,6 @@ export async function toggleReminderDone(id: string, done: boolean): Promise<voi
   await prisma.reminder.update({ where: { id }, data: { done } });
   revalidatePath("/reminders");
   revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/calendar");
 }

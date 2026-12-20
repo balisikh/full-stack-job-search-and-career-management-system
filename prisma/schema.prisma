@@ -29,6 +29,26 @@ enum GoalPeriod {
   MONTHLY
 }
 
+enum EmploymentType {
+  PERMANENT
+  CONTRACT
+  TEMPORARY
+  INTERNSHIP
+}
+
+enum Workplace {
+  ONSITE
+  HYBRID
+  REMOTE
+}
+
+enum Sponsorship {
+  NOT_REQUIRED
+  REQUIRED
+  OFFERED
+  UNKNOWN
+}
+
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -47,6 +67,7 @@ model User {
   resumeVersions ResumeVersion[]
   reminders      Reminder[]
   notes          Note[]
+  prepNotes      PrepNote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -170,6 +191,15 @@ model Application {
   jobUrl          String?
   location        String?
   salaryNotes     String?
+  employmentType  EmploymentType?
+  workplace       Workplace?
+  noticePeriod    String?
+  sponsorship     Sponsorship?
+  rightToWork     Boolean?
+  commute         String?
+  offerSalary     String?
+  offerNotes      String?           @db.Text
+  offerDeadline   DateTime?
   status          ApplicationStatus @default(SAVED)
   appliedAt       DateTime?
   followUpAt      DateTime?
@@ -181,6 +211,7 @@ model Application {
   interviews    Interview[]
   noteRecords   Note[]
   reminders     Reminder[]
+  prepNotes     PrepNote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -251,6 +282,23 @@ model Goal {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([userId])
+}
+
+model PrepNote {
+  id            String @id @default(cuid())
+  userId        String
+  applicationId String
+  promptKey     String
+  body          String @db.Text
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([applicationId, promptKey])
   @@index([userId])
 }
 

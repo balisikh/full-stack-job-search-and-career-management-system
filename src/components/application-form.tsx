@@ -1,10 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import type { EmploymentType, Sponsorship, Workplace } from "@prisma/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  EMPLOYMENT_TYPE_LABELS,
+  EMPLOYMENT_TYPES,
+  SPONSORSHIP_LABELS,
+  SPONSORSHIP_OPTIONS,
+  WORKPLACE_LABELS,
+  WORKPLACES,
+} from "@/lib/constants";
+import { selectClass } from "@/lib/form-styles";
 
 type ResumeOption = { id: string; name: string };
 
@@ -18,6 +28,15 @@ type ApplicationFormProps = {
     jobUrl?: string;
     location?: string;
     salaryNotes?: string;
+    employmentType?: EmploymentType | "";
+    workplace?: Workplace | "";
+    noticePeriod?: string;
+    sponsorship?: Sponsorship | "";
+    rightToWork?: "" | "true" | "false";
+    commute?: string;
+    offerSalary?: string;
+    offerNotes?: string;
+    offerDeadline?: string;
     resumeVersionId?: string;
     followUpAt?: string;
   };
@@ -114,6 +133,111 @@ export function ApplicationForm({
         </FormRow>
         <FormRow label="Salary notes" id="salaryNotes">
           <Input id="salaryNotes" name="salaryNotes" defaultValue={defaults?.salaryNotes ?? ""} />
+        </FormRow>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="employmentType">Employment type</Label>
+            <select
+              id="employmentType"
+              name="employmentType"
+              defaultValue={defaults?.employmentType ?? ""}
+              className={selectClass}
+            >
+              <option value="">Not set</option>
+              {EMPLOYMENT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {EMPLOYMENT_TYPE_LABELS[type]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="workplace">Workplace</Label>
+            <select
+              id="workplace"
+              name="workplace"
+              defaultValue={defaults?.workplace ?? ""}
+              className={selectClass}
+            >
+              <option value="">Not set</option>
+              {WORKPLACES.map((place) => (
+                <option key={place} value={place}>
+                  {WORKPLACE_LABELS[place]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <FormRow label="Notice period" id="noticePeriod">
+          <Input
+            id="noticePeriod"
+            name="noticePeriod"
+            placeholder="e.g. 1 month"
+            defaultValue={defaults?.noticePeriod ?? ""}
+          />
+        </FormRow>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="sponsorship">Sponsorship</Label>
+            <select
+              id="sponsorship"
+              name="sponsorship"
+              defaultValue={defaults?.sponsorship ?? ""}
+              className={selectClass}
+            >
+              <option value="">Not set</option>
+              {SPONSORSHIP_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {SPONSORSHIP_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="rightToWork">Right to work in the UK</Label>
+            <select
+              id="rightToWork"
+              name="rightToWork"
+              defaultValue={defaults?.rightToWork ?? ""}
+              className={selectClass}
+            >
+              <option value="">Not set</option>
+              <option value="true">Confirmed</option>
+              <option value="false">Not confirmed</option>
+            </select>
+          </div>
+        </div>
+        <FormRow label="Commute" id="commute">
+          <Input
+            id="commute"
+            name="commute"
+            placeholder="e.g. 35 minutes from Manchester"
+            defaultValue={defaults?.commute ?? ""}
+          />
+        </FormRow>
+        <FormRow label="Offer salary" id="offerSalary">
+          <Input
+            id="offerSalary"
+            name="offerSalary"
+            placeholder="e.g. £85,000"
+            defaultValue={defaults?.offerSalary ?? ""}
+          />
+        </FormRow>
+        <FormRow label="Offer deadline" id="offerDeadline">
+          <Input
+            id="offerDeadline"
+            name="offerDeadline"
+            type="datetime-local"
+            defaultValue={defaults?.offerDeadline ?? ""}
+          />
+        </FormRow>
+        <FormRow label="Offer notes" id="offerNotes">
+          <Textarea
+            id="offerNotes"
+            name="offerNotes"
+            rows={3}
+            defaultValue={defaults?.offerNotes ?? ""}
+          />
         </FormRow>
         <FormRow label="Follow-up date" id="followUpAt">
           <Input

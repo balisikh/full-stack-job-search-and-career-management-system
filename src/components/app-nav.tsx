@@ -13,12 +13,15 @@ import {
 
 const primaryNav = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/today", label: "Today" },
   { href: "/applications", label: "Applications" },
   { href: "/companies", label: "Companies" },
   { href: "/contacts", label: "Contacts" },
 ];
 
 const moreNav = [
+  { href: "/calendar", label: "Calendar" },
+  { href: "/offers", label: "Offers" },
   { href: "/analytics", label: "Analytics" },
   { href: "/match", label: "Skills match" },
   { href: "/goals", label: "Goals" },

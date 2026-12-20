@@ -1,0 +1,140 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/authz";
+import { prisma } from "@/lib/db";
+import { formatUkDateTime } from "@/lib/format";
+import {
+  addDaysToKey,
+  formatLondonDay,
+  londonDateKey,
+  startOfLondonWeek,
+  weekKeys,
+} from "@/lib/london";
+import { PageHeading } from "@/components/page-heading";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+type CalendarEvent = {
+  id: string;
+  dateKey: string;
+  when: Date;
+  label: string;
+  href: string;
+  kind: string;
+};
+
+export default async function CalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ week?: string }>;
+}) {
+  const user = await requireUser();
+  const params = await searchParams;
+  const weekStart =
+    params.week && /^\d{4}-\d{2}-\d{2}$/.test(params.week)
+      ? params.week
+      : startOfLondonWeek();
+  const days = weekKeys(weekStart);
+  const weekEnd = addDaysToKey(weekStart, 6);
+
+  const [interviews, followUps, reminders] = await Promise.all([
+    prisma.interview.findMany({
+      where: { application: { userId: user.id } },
+      include: { application: { include: { company: true } } },
+    }),
+    prisma.application.findMany({
+      where: { userId: user.id, followUpAt: { not: null } },
+      include: { company: true },
+    }),
+    prisma.reminder.findMany({
+      where: { userId: user.id, done: false },
+    }),
+  ]);
+
+  const events: CalendarEvent[] = [
+    ...interviews.map((interview) => ({
+      id: `interview-${interview.id}`,
+      dateKey: londonDateKey(interview.scheduledAt),
+      when: interview.scheduledAt,
+      label: `${interview.application.title} · ${interview.application.company.name}`,
+      href: `/applications/${interview.applicationId}/prep`,
+      kind: "Interview",
+    })),
+    ...followUps.flatMap((app) =>
+      app.followUpAt
+        ? [
+            {
+              id: `followup-${app.id}`,
+              dateKey: londonDateKey(app.followUpAt),
+              when: app.followUpAt,
+              label: `${app.title} · ${app.company.name}`,
+              href: `/applications/${app.id}`,
+              kind: "Follow-up",
+            },
+          ]
+        : [],
+    ),
+    ...reminders.map((reminder) => ({
+      id: `reminder-${reminder.id}`,
+      dateKey: londonDateKey(reminder.dueAt),
+      when: reminder.dueAt,
+      label: reminder.title,
+      href: "/reminders",
+      kind: "Reminder",
+    })),
+  ].filter((event) => event.dateKey >= weekStart && event.dateKey <= weekEnd);
+
+  return (
+    <div className="space-y-6">
+      <PageHeading
+        title="Calendar"
+        description="Interviews, follow-ups, and reminders in UK time."
+        actions={
+          <div className="flex gap-2">
+            <Link
+              href={`/calendar?week=${addDaysToKey(weekStart, -7)}`}
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              Previous week
+            </Link>
+            <Link href="/calendar" className={cn(buttonVariants({ variant: "outline" }))}>
+              This week
+            </Link>
+            <Link
+              href={`/calendar?week=${addDaysToKey(weekStart, 7)}`}
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              Next week
+            </Link>
+          </div>
+        }
+      />
+
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
+        {days.map((day) => {
+          const dayEvents = events
+            .filter((event) => event.dateKey === day)
+            .sort((a, b) => a.when.getTime() - b.when.getTime());
+          return (
+            <section key={day} className="rounded-xl border bg-card p-3 shadow-xs">
+              <h2 className="text-sm font-semibold">{formatLondonDay(day)}</h2>
+              <ul className="mt-3 space-y-2">
+                {dayEvents.length === 0 && (
+                  <li className="text-xs text-muted-foreground">No events</li>
+                )}
+                {dayEvents.map((event) => (
+                  <li key={event.id} className="text-xs">
+                    <p className="font-medium text-muted-foreground">{event.kind}</p>
+                    <Link href={event.href} className="underline">
+                      {event.label}
+                    </Link>
+                    <p className="text-muted-foreground">{formatUkDateTime(event.when)}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

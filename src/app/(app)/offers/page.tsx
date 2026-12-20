@@ -1,0 +1,103 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/authz";
+import { prisma } from "@/lib/db";
+import {
+  APPLICATION_STATUS_LABELS,
+  EMPLOYMENT_TYPE_LABELS,
+  SPONSORSHIP_LABELS,
+  WORKPLACE_LABELS,
+} from "@/lib/constants";
+import { formatUkDateTime } from "@/lib/format";
+import { PageHeading } from "@/components/page-heading";
+import { EmptyState } from "@/components/empty-state";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+export default async function OffersPage() {
+  const user = await requireUser();
+  const offers = await prisma.application.findMany({
+    where: {
+      userId: user.id,
+      OR: [
+        { status: { in: ["OFFER", "ACCEPTED"] } },
+        { offerSalary: { not: null } },
+        { offerDeadline: { not: null } },
+      ],
+    },
+    include: { company: true },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  return (
+    <div className="space-y-6">
+      <PageHeading
+        title="Offers"
+        description="Compare salary, workplace, notice period, and offer deadlines."
+      />
+
+      {offers.length === 0 ? (
+        <EmptyState
+          title="No offers to compare yet"
+          description="Move a role to Offer, or add offer salary and deadline on the application."
+          actionHref="/applications"
+          actionLabel="Open applications"
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Role</TableHead>
+                <TableHead>Company</TableHead>
+                <TableHead>Stage</TableHead>
+                <TableHead>Offer salary</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Workplace</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Notice</TableHead>
+                <TableHead>Sponsorship</TableHead>
+                <TableHead>Deadline</TableHead>
+                <TableHead>Notes</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {offers.map((offer) => (
+                <TableRow key={offer.id}>
+                  <TableCell>
+                    <Link href={`/applications/${offer.id}`} className="font-medium underline">
+                      {offer.title}
+                    </Link>
+                  </TableCell>
+                  <TableCell>{offer.company.name}</TableCell>
+                  <TableCell>{APPLICATION_STATUS_LABELS[offer.status]}</TableCell>
+                  <TableCell>{offer.offerSalary ?? offer.salaryNotes ?? "—"}</TableCell>
+                  <TableCell>{offer.location ?? "—"}</TableCell>
+                  <TableCell>
+                    {offer.workplace ? WORKPLACE_LABELS[offer.workplace] : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {offer.employmentType ? EMPLOYMENT_TYPE_LABELS[offer.employmentType] : "—"}
+                  </TableCell>
+                  <TableCell>{offer.noticePeriod ?? "—"}</TableCell>
+                  <TableCell>
+                    {offer.sponsorship ? SPONSORSHIP_LABELS[offer.sponsorship] : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {offer.offerDeadline ? formatUkDateTime(offer.offerDeadline) : "—"}
+                  </TableCell>
+                  <TableCell className="max-w-56 truncate">{offer.offerNotes ?? "—"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}

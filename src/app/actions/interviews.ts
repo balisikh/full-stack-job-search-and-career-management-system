@@ -50,6 +50,8 @@ export async function createInterview(formData: FormData) {
 
   revalidatePath(`/applications/${parsed.data.applicationId}`);
   revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/calendar");
   revalidatePath("/goals");
   return { success: true };
 }
@@ -77,6 +79,8 @@ export async function updateInterview(id: string, formData: FormData) {
 
   revalidatePath(`/applications/${existing.applicationId}`);
   revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/calendar");
   revalidatePath("/goals");
   return { success: true };
 }
@@ -89,6 +93,8 @@ export async function deleteInterview(id: string) {
   await prisma.interview.delete({ where: { id } });
   revalidatePath(`/applications/${existing.applicationId}`);
   revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/calendar");
   revalidatePath("/goals");
   return { success: true };
 }

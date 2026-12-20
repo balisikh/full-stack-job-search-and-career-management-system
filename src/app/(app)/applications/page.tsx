@@ -66,12 +66,20 @@ export default async function ApplicationsPage({
         title="Applications"
         description="Track every role from saved posting to offer."
         actions={
-          <Link
-            href="/applications/new"
-            className={cn(buttonVariants({ variant: "default" }))}
-          >
-            New application
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/api/applications/export"
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              Export CSV
+            </a>
+            <Link
+              href="/applications/new"
+              className={cn(buttonVariants({ variant: "default" }))}
+            >
+              New application
+            </Link>
+          </div>
         }
       />
 

@@ -1,0 +1,176 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/authz";
+import { prisma } from "@/lib/db";
+import { ACTIVE_PIPELINE_STATUSES, APPLICATION_STATUS_LABELS } from "@/lib/constants";
+import { formatUkDateTime } from "@/lib/format";
+import { londonDateKey } from "@/lib/london";
+import { PageHeading } from "@/components/page-heading";
+import { EmptyState } from "@/components/empty-state";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+const QUIET_DAYS = 14;
+const QUIET_STATUSES = ["APPLIED", "SCREENING", "INTERVIEWING"] as const;
+
+export default async function TodayPage() {
+  const user = await requireUser();
+  const now = new Date();
+  const in48Hours = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+  const quietBefore = new Date(now.getTime() - QUIET_DAYS * 24 * 60 * 60 * 1000);
+  const todayKey = londonDateKey(now);
+
+  const [followUps, interviews, reminders, quiet] = await Promise.all([
+    prisma.application.findMany({
+      where: {
+        userId: user.id,
+        followUpAt: { not: null },
+        status: { in: ACTIVE_PIPELINE_STATUSES },
+      },
+      include: { company: true },
+      orderBy: { followUpAt: "asc" },
+    }),
+    prisma.interview.findMany({
+      where: {
+        application: { userId: user.id },
+        scheduledAt: { gte: now, lte: in48Hours },
+      },
+      include: { application: { include: { company: true } } },
+      orderBy: { scheduledAt: "asc" },
+    }),
+    prisma.reminder.findMany({
+      where: { userId: user.id, done: false },
+      include: { application: true },
+      orderBy: { dueAt: "asc" },
+    }),
+    prisma.application.findMany({
+      where: {
+        userId: user.id,
+        status: { in: [...QUIET_STATUSES] },
+        updatedAt: { lt: quietBefore },
+      },
+      include: { company: true },
+      orderBy: { updatedAt: "asc" },
+    }),
+  ]);
+
+  const overdueFollowUps = followUps.filter((app) => app.followUpAt && app.followUpAt < now);
+  const dueReminders = reminders.filter(
+    (reminder) => reminder.dueAt < now || londonDateKey(reminder.dueAt) === todayKey,
+  );
+
+  const empty =
+    overdueFollowUps.length === 0 &&
+    interviews.length === 0 &&
+    dueReminders.length === 0 &&
+    quiet.length === 0;
+
+  return (
+    <div className="space-y-6">
+      <PageHeading
+        title="Today"
+        description="Overdue follow-ups, interviews in the next 48 hours, reminders due today, and quiet applications."
+      />
+
+      {empty ? (
+        <EmptyState
+          title="Nothing needs attention today"
+          description="Follow-ups, interviews, and reminders will appear here when they are due."
+          actionHref="/applications"
+          actionLabel="Open applications"
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Overdue follow-ups</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {overdueFollowUps.length === 0 && (
+                <p className="text-sm text-muted-foreground">No overdue follow-ups.</p>
+              )}
+              {overdueFollowUps.map((app) => (
+                <p key={app.id} className="text-sm">
+                  <Link href={`/applications/${app.id}`} className="font-medium underline">
+                    {app.title}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {app.company.name} · {app.followUpAt ? formatUkDateTime(app.followUpAt) : ""}
+                  </span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Interviews in the next 48 hours</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {interviews.length === 0 && (
+                <p className="text-sm text-muted-foreground">No interviews in the next 48 hours.</p>
+              )}
+              {interviews.map((interview) => (
+                <p key={interview.id} className="text-sm">
+                  <Link
+                    href={`/applications/${interview.applicationId}/prep`}
+                    className="font-medium underline"
+                  >
+                    {interview.application.title}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {interview.application.company.name} · {formatUkDateTime(interview.scheduledAt)}
+                  </span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Reminders due today</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {dueReminders.length === 0 && (
+                <p className="text-sm text-muted-foreground">No reminders due today.</p>
+              )}
+              {dueReminders.map((reminder) => (
+                <p key={reminder.id} className="text-sm">
+                  <Link href="/reminders" className="font-medium underline">
+                    {reminder.title}
+                  </Link>
+                  <span className="text-muted-foreground"> · {formatUkDateTime(reminder.dueAt)}</span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Quiet applications</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {quiet.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  No applied, screening, or interviewing roles have been quiet for {QUIET_DAYS} days.
+                </p>
+              )}
+              {quiet.map((app) => (
+                <p key={app.id} className="text-sm">
+                  <Link href={`/applications/${app.id}`} className="font-medium underline">
+                    {app.title}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {app.company.name} · {APPLICATION_STATUS_LABELS[app.status]} · last updated{" "}
+                    {formatUkDateTime(app.updatedAt)}
+                  </span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

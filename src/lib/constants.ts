@@ -1,4 +1,9 @@
-import type { ApplicationStatus } from "@prisma/client";
+import type {
+  ApplicationStatus,
+  EmploymentType,
+  Sponsorship,
+  Workplace,
+} from "@prisma/client";
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = [
   "SAVED",
@@ -75,3 +80,39 @@ export const ACTIVE_PIPELINE_STATUSES: ApplicationStatus[] = [
   "INTERVIEWING",
   "OFFER",
 ];
+
+export const EMPLOYMENT_TYPES: EmploymentType[] = [
+  "PERMANENT",
+  "CONTRACT",
+  "TEMPORARY",
+  "INTERNSHIP",
+];
+
+export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
+  PERMANENT: "Permanent",
+  CONTRACT: "Contract",
+  TEMPORARY: "Temporary",
+  INTERNSHIP: "Internship",
+};
+
+export const WORKPLACES: Workplace[] = ["ONSITE", "HYBRID", "REMOTE"];
+
+export const WORKPLACE_LABELS: Record<Workplace, string> = {
+  ONSITE: "On-site",
+  HYBRID: "Hybrid",
+  REMOTE: "Remote",
+};
+
+export const SPONSORSHIP_OPTIONS: Sponsorship[] = [
+  "NOT_REQUIRED",
+  "REQUIRED",
+  "OFFERED",
+  "UNKNOWN",
+];
+
+export const SPONSORSHIP_LABELS: Record<Sponsorship, string> = {
+  NOT_REQUIRED: "Sponsorship not required",
+  REQUIRED: "Sponsorship required",
+  OFFERED: "Sponsorship offered",
+  UNKNOWN: "Sponsorship unknown",
+};
