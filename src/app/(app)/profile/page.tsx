@@ -52,6 +52,11 @@ export default async function ProfilePage() {
               websiteUrl: profile?.websiteUrl ?? "",
               skills: profile?.skills.join(", ") ?? "",
               targetRoles: profile?.targetRoles.join(", ") ?? "",
+              noticePeriod: profile?.noticePeriod ?? "",
+              sponsorship: profile?.sponsorship ?? "",
+              rightToWork:
+                profile?.rightToWork == null ? "" : profile.rightToWork ? "true" : "false",
+              commute: profile?.commute ?? "",
             }}
           />
         </CardContent>

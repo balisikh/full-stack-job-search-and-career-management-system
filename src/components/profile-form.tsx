@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { SPONSORSHIP_LABELS, SPONSORSHIP_OPTIONS } from "@/lib/constants";
+import { selectClass } from "@/lib/form-styles";
 
 type Result = { error?: string; success?: boolean } | null;
 
@@ -17,6 +19,10 @@ type ProfileDefaults = {
   websiteUrl: string;
   skills: string;
   targetRoles: string;
+  noticePeriod: string;
+  sponsorship: string;
+  rightToWork: string;
+  commute: string;
 };
 
 export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
@@ -64,6 +70,53 @@ export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
       <div className="space-y-2 md:col-span-2">
         <Label htmlFor="targetRoles">Target roles (comma-separated)</Label>
         <Input id="targetRoles" name="targetRoles" defaultValue={defaults.targetRoles} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="noticePeriod">Notice period</Label>
+        <Input
+          id="noticePeriod"
+          name="noticePeriod"
+          placeholder="e.g. 1 month"
+          defaultValue={defaults.noticePeriod}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="commute">Commute</Label>
+        <Input
+          id="commute"
+          name="commute"
+          placeholder="e.g. 35 minutes from Manchester"
+          defaultValue={defaults.commute}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="sponsorship">Sponsorship</Label>
+        <select
+          id="sponsorship"
+          name="sponsorship"
+          defaultValue={defaults.sponsorship}
+          className={selectClass}
+        >
+          <option value="">Not set</option>
+          {SPONSORSHIP_OPTIONS.map((option) => (
+            <option key={option} value={option}>
+              {SPONSORSHIP_LABELS[option]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="rightToWork">Right to work in the UK</Label>
+        <select
+          id="rightToWork"
+          name="rightToWork"
+          defaultValue={defaults.rightToWork}
+          className={selectClass}
+        >
+          <option value="">Not set</option>
+          <option value="true">Confirmed</option>
+          <option value="false">Not confirmed</option>
+        </select>
       </div>
       {state?.error && (
         <p role="alert" className="text-sm text-destructive md:col-span-2">

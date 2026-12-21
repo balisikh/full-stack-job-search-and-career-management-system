@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatUkDateTime, toDatetimeLocal } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export default async function ContactsPage({
   searchParams,
@@ -46,7 +47,18 @@ export default async function ContactsPage({
 
   return (
     <div className="space-y-8">
-      <PageHeading title="Contacts" description="Recruiters, hiring managers, and referrals." />
+      <PageHeading
+        title="Contacts"
+        description="Recruiters, hiring managers, and referrals."
+        actions={
+          <a
+            href="/api/contacts/export"
+            className={cn(buttonVariants({ variant: "outline" }))}
+          >
+            Export CSV
+          </a>
+        }
+      />
 
       <Card>
         <CardHeader>

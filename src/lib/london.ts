@@ -46,6 +46,25 @@ export function londonHour(date = new Date()) {
   );
 }
 
+export function isLondonDateKey(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+export function startOfLondonDay(key: string) {
+  const [year, month, day] = key.split("-").map(Number);
+  const utcMidnight = new Date(Date.UTC(year, month - 1, day, 0, 0, 0));
+  if (londonDateKey(utcMidnight) === key && londonHour(utcMidnight) === 0) {
+    return utcMidnight;
+  }
+
+  const bstMidnight = new Date(Date.UTC(year, month - 1, day - 1, 23, 0, 0));
+  if (londonDateKey(bstMidnight) === key && londonHour(bstMidnight) === 0) {
+    return bstMidnight;
+  }
+
+  return utcMidnight;
+}
+
 export function formatLondonDay(key: string) {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day, 12)).toLocaleDateString("en-GB", {

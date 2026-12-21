@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/authz";
 import { findOrCreateCompany } from "@/lib/companies";
 import { findDuplicateApplication } from "@/lib/duplicates";
 import { formatWebJobDescription, getWebJob } from "@/lib/web-jobs";
+import { applyProfileDefaults } from "@/lib/profile-defaults";
 
 export async function saveWebJob(slug: string) {
   const user = await requireUser();
@@ -21,16 +22,45 @@ export async function saveWebJob(slug: string) {
   }
 
   const company = await findOrCreateCompany(user.id, job.company);
+  if (!company.website && job.applyUrl) {
+    await prisma.company.update({
+      where: { id: company.id },
+      data: { website: job.applyUrl },
+    });
+  }
+  const profile = await prisma.profile.findUnique({
+    where: { userId: user.id },
+    select: {
+      noticePeriod: true,
+      sponsorship: true,
+      rightToWork: true,
+      commute: true,
+    },
+  });
+  const defaults = applyProfileDefaults(
+    {
+      noticePeriod: null,
+      sponsorship: null,
+      rightToWork: null,
+      commute: null,
+    },
+    profile,
+  );
   const application = await prisma.application.create({
     data: {
       userId: user.id,
       companyId: company.id,
       title: job.title,
       description: formatWebJobDescription(job),
+      jobUrl: job.applyUrl || null,
       location: job.location,
       salaryNotes: job.salaryNotes,
       employmentType: job.employmentType,
       workplace: job.workplace,
+      noticePeriod: defaults.noticePeriod,
+      sponsorship: defaults.sponsorship,
+      rightToWork: defaults.rightToWork,
+      commute: defaults.commute,
       status: "SAVED",
       statusChanges: {
         create: { toStatus: "SAVED" },

@@ -46,16 +46,29 @@ export default async function JobDetailPage({
         title={job.title}
         description={`${job.company} · ${job.location}`}
         actions={
-          existing ? (
-            <Link
-              href={`/applications/${existing.id}`}
-              className={cn(buttonVariants({ variant: "default" }))}
-            >
-              Open application
-            </Link>
-          ) : (
-            <SaveJobButton slug={job.slug} />
-          )
+          <div className="flex flex-wrap gap-2">
+            {job.applyUrl ? (
+              <a
+                href={job.applyUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={cn(buttonVariants({ variant: "outline" }))}
+              >
+                Apply
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            ) : null}
+            {existing ? (
+              <Link
+                href={`/applications/${existing.id}`}
+                className={cn(buttonVariants({ variant: "default" }))}
+              >
+                Open application
+              </Link>
+            ) : (
+              <SaveJobButton slug={job.slug} />
+            )}
+          </div>
         }
       />
 

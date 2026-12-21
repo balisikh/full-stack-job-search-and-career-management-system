@@ -1,4 +1,5 @@
 import type { EmploymentType, Workplace } from "@prisma/client";
+import { salaryOverlapsMinimum } from "@/lib/salary";
 
 export type WebJob = {
   slug: string;
@@ -13,6 +14,7 @@ export type WebJob = {
   duties: string[];
   responsibilities: string[];
   summary: string;
+  applyUrl: string;
 };
 
 export const WEB_JOB_TITLES = [
@@ -36,7 +38,28 @@ export const WEB_JOB_TITLES = [
   "QA Engineer",
 ] as const;
 
-export const WEB_JOBS: WebJob[] = [
+const JOB_APPLY_URLS: Record<string, string> = {
+  "web-developer-sky": "https://careers.sky.com/jobs",
+  "full-stack-developer-sage": "https://www.sage.com/en-gb/company/careers/",
+  "junior-developer-capgemini": "https://www.capgemini.com/gb-en/careers/join-capgemini/job-search/",
+  "web-designer-guardian": "https://workwithus.theguardian.com/",
+  "junior-web-developer-nhs": "https://www.england.nhs.uk/about/working-for/",
+  "software-tester-bt": "https://jobs.bt.com/",
+  "software-developer-trainline": "https://www.trainlinegroup.com/careers/jobs/",
+  "software-engineer-wise": "https://wise.jobs/",
+  "frontend-developer-autotrader": "https://careers.autotrader.co.uk/",
+  "junior-frontend-developer-rightmove": "https://www.rightmove.co.uk/careers/",
+  "backend-web-developer-justeat": "https://careers.justeattakeaway.com/global/en/uk",
+  "ui-developer-futurelearn": "https://www.futurelearn.com/info/career-home",
+  "wordpress-developer-agency": "https://www.accenture.com/gb-en/careers/jobsearch",
+  "junior-software-tester-cgi": "https://www.cgi.com/uk/en-gb/careers",
+  "react-developer-sky": "https://careers.flutteruki.com/our-brands/sky-betting-gaming/",
+  "full-stack-engineer-autotrader": "https://careers.autotrader.co.uk/",
+  "junior-software-developer-bbc": "https://www.bbc.co.uk/careers",
+  "qa-engineer-trainline": "https://www.trainlinegroup.com/careers/jobs/",
+};
+
+const WEB_JOB_CATALOG: Omit<WebJob, "applyUrl">[] = [
   {
     slug: "web-developer-sky",
     title: "Web Developer",
@@ -453,6 +476,11 @@ export const WEB_JOBS: WebJob[] = [
   },
 ];
 
+export const WEB_JOBS: WebJob[] = WEB_JOB_CATALOG.map((job) => ({
+  ...job,
+  applyUrl: JOB_APPLY_URLS[job.slug] ?? "",
+}));
+
 export function getWebJob(slug: string): WebJob | undefined {
   return WEB_JOBS.find((job) => job.slug === slug);
 }
@@ -474,13 +502,21 @@ export function formatWebJobDescription(job: WebJob): string {
   ].join("\n");
 }
 
-export function filterWebJobs(query: string, role: string): WebJob[] {
+export function filterWebJobs(
+  query: string,
+  role: string,
+  workplace = "",
+  minSalary = 0,
+): WebJob[] {
   const q = query.trim().toLowerCase();
   const selectedRole = role.trim().toLowerCase();
+  const selectedWorkplace = workplace.trim().toUpperCase();
 
   return WEB_JOBS.filter((job) => {
     const matchesRole = !selectedRole || job.title.toLowerCase() === selectedRole;
     if (!matchesRole) return false;
+    if (selectedWorkplace && job.workplace !== selectedWorkplace) return false;
+    if (minSalary > 0 && !salaryOverlapsMinimum(job.salaryNotes, minSalary)) return false;
     if (!q) return true;
 
     const haystack = [
@@ -492,6 +528,7 @@ export function filterWebJobs(query: string, role: string): WebJob[] {
       job.skills.join(" "),
       job.duties.join(" "),
       job.responsibilities.join(" "),
+      job.applyUrl,
     ]
       .join(" ")
       .toLowerCase();

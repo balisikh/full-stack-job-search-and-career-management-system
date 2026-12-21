@@ -10,6 +10,7 @@ import type {
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { findOrCreateCompany } from "@/lib/companies";
+import { applyProfileDefaults } from "@/lib/profile-defaults";
 import { parseCsv } from "@/lib/csv";
 import {
   APPLICATION_STATUS_LABELS,
@@ -80,6 +81,16 @@ export async function importApplicationsCsv(formData: FormData) {
     return { error: "The CSV must include Role and Company columns." };
   }
 
+  const profile = await prisma.profile.findUnique({
+    where: { userId: user.id },
+    select: {
+      noticePeriod: true,
+      sponsorship: true,
+      rightToWork: true,
+      commute: true,
+    },
+  });
+
   let created = 0;
   let skipped = 0;
 
@@ -107,6 +118,24 @@ export async function importApplicationsCsv(formData: FormData) {
     const status = parseStatus(cell(row, headerIndex(headers, "Status")));
     const appliedAt = parseDate(cell(row, headerIndex(headers, "Applied")));
     const rightToWorkValue = cell(row, headerIndex(headers, "Right to work")).toLowerCase();
+    const ukDefaults = applyProfileDefaults(
+      {
+        noticePeriod: cell(row, headerIndex(headers, "Notice period")) || null,
+        sponsorship: parseEnum(
+          cell(row, headerIndex(headers, "Sponsorship")),
+          SPONSORSHIP_OPTIONS,
+          SPONSORSHIP_LABELS,
+        ) as Sponsorship | null,
+        rightToWork:
+          rightToWorkValue === "confirmed"
+            ? true
+            : rightToWorkValue === "not confirmed"
+              ? false
+              : null,
+        commute: cell(row, headerIndex(headers, "Commute")) || null,
+      },
+      profile,
+    );
 
     await prisma.application.create({
       data: {
@@ -127,19 +156,10 @@ export async function importApplicationsCsv(formData: FormData) {
           WORKPLACES,
           WORKPLACE_LABELS,
         ) as Workplace | null,
-        noticePeriod: cell(row, headerIndex(headers, "Notice period")) || null,
-        sponsorship: parseEnum(
-          cell(row, headerIndex(headers, "Sponsorship")),
-          SPONSORSHIP_OPTIONS,
-          SPONSORSHIP_LABELS,
-        ) as Sponsorship | null,
-        rightToWork:
-          rightToWorkValue === "confirmed"
-            ? true
-            : rightToWorkValue === "not confirmed"
-              ? false
-              : null,
-        commute: cell(row, headerIndex(headers, "Commute")) || null,
+        noticePeriod: ukDefaults.noticePeriod,
+        sponsorship: ukDefaults.sponsorship,
+        rightToWork: ukDefaults.rightToWork,
+        commute: ukDefaults.commute,
         offerSalary: cell(row, headerIndex(headers, "Offer salary")) || null,
         offerDeadline: parseDate(cell(row, headerIndex(headers, "Offer deadline"))),
         offerNotes: cell(row, headerIndex(headers, "Offer notes")) || null,

@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { findOrCreateCompany } from "@/lib/companies";
 import { findDuplicateApplication } from "@/lib/duplicates";
+import { applyProfileDefaults } from "@/lib/profile-defaults";
 import {
   APPLICATION_STATUSES,
   EMPLOYMENT_TYPES,
@@ -134,7 +135,16 @@ export async function createApplication(formData: FormData) {
   }
 
   const company = await findOrCreateCompany(user.id, parsed.data.companyName);
-  const details = applicationDetails(parsed.data);
+  const profile = await prisma.profile.findUnique({
+    where: { userId: user.id },
+    select: {
+      noticePeriod: true,
+      sponsorship: true,
+      rightToWork: true,
+      commute: true,
+    },
+  });
+  const details = applyProfileDefaults(applicationDetails(parsed.data), profile);
 
   const app = await prisma.application.create({
     data: {

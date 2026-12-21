@@ -141,6 +141,10 @@ model Profile {
   websiteUrl  String?
   skills      String[] @default([])
   targetRoles String[] @default([])
+  noticePeriod String?
+  sponsorship  Sponsorship?
+  rightToWork  Boolean?
+  commute      String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

@@ -10,20 +10,31 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { WORKPLACE_LABELS } from "@/lib/constants";
+import { WORKPLACE_LABELS, WORKPLACES } from "@/lib/constants";
 import { selectClass } from "@/lib/form-styles";
 import { cn } from "@/lib/utils";
 
 export default async function JobsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; role?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    role?: string;
+    workplace?: string;
+    minSalary?: string;
+    minMatch?: string;
+  }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const role = typeof params.role === "string" ? params.role.trim() : "";
-  const jobs = filterWebJobs(q, role);
+  const workplace = WORKPLACES.find((place) => place === params.workplace) ?? "";
+  const minSalaryValue = Number(typeof params.minSalary === "string" ? params.minSalary : "");
+  const minSalary = Number.isFinite(minSalaryValue) && minSalaryValue > 0 ? minSalaryValue : 0;
+  const minMatchValue = Number(typeof params.minMatch === "string" ? params.minMatch : "");
+  const minMatch = Number.isFinite(minMatchValue) && minMatchValue > 0 ? minMatchValue : 0;
+  const jobs = filterWebJobs(q, role, workplace, minSalary);
   const profile = await prisma.profile.findUnique({
     where: { userId: user.id },
     select: { skills: true },
@@ -34,7 +45,9 @@ export default async function JobsPage({
       job,
       match: matchSkills(skills, formatWebJobDescription(job)),
     }))
+    .filter((item) => !minMatch || (skills.length > 0 && item.match.score >= minMatch))
     .sort((a, b) => (skills.length ? b.match.score - a.match.score : 0));
+  const filtered = Boolean(q || role || workplace || minSalary || minMatch);
 
   const saved = await prisma.application.findMany({
     where: { userId: user.id },
@@ -76,7 +89,55 @@ export default async function JobsPage({
             ))}
           </select>
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="workplace">Workplace</Label>
+          <select
+            id="workplace"
+            name="workplace"
+            defaultValue={workplace}
+            className={`${selectClass} w-auto`}
+          >
+            <option value="">All workplaces</option>
+            {WORKPLACES.map((place) => (
+              <option key={place} value={place}>
+                {WORKPLACE_LABELS[place]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="minSalary">Minimum salary</Label>
+          <Input
+            id="minSalary"
+            name="minSalary"
+            type="number"
+            min={0}
+            step={1000}
+            defaultValue={minSalary || ""}
+            placeholder="e.g. 40000"
+            className="w-36"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="minMatch">Minimum match</Label>
+          <Input
+            id="minMatch"
+            name="minMatch"
+            type="number"
+            min={0}
+            max={100}
+            step={5}
+            defaultValue={minMatch || ""}
+            placeholder="e.g. 50"
+            className="w-28"
+          />
+        </div>
         <Button type="submit">Filter</Button>
+        {filtered && (
+          <Link href="/jobs" className={buttonVariants({ variant: "ghost" })}>
+            Clear
+          </Link>
+        )}
       </form>
 
       {skills.length === 0 ? (
@@ -92,6 +153,12 @@ export default async function JobsPage({
           Ranked by how closely each role matches your profile skills.
         </p>
       )}
+
+      {minMatch > 0 && skills.length === 0 ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Add profile skills before filtering by match score.
+        </p>
+      ) : null}
 
       {ranked.length === 0 ? (
         <EmptyState
@@ -145,6 +212,17 @@ export default async function JobsPage({
                     >
                       View duties
                     </Link>
+                    {job.applyUrl ? (
+                      <a
+                        href={job.applyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={cn(buttonVariants({ variant: "outline" }))}
+                      >
+                        Apply
+                        <span className="sr-only">(opens in a new tab)</span>
+                      </a>
+                    ) : null}
                     {savedId ? (
                       <Link
                         href={`/applications/${savedId}`}

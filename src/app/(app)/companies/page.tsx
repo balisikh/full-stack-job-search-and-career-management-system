@@ -65,6 +65,14 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
       <PageHeading
         title="Companies"
         description="Organisations you're tracking, with the tech they use."
+        actions={
+          <a
+            href="/api/companies/export"
+            className={cn(buttonVariants({ variant: "outline" }))}
+          >
+            Export CSV
+          </a>
+        }
       />
 
       <details className="group rounded-xl border bg-card shadow-xs">

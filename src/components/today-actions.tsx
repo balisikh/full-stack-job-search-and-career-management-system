@@ -1,0 +1,41 @@
+import { toggleReminderDone } from "@/app/actions/reminders";
+import { snoozeApplicationFollowUp, snoozeContactFollowUp } from "@/app/actions/today";
+import { Button } from "@/components/ui/button";
+
+const SNOOZE_OPTIONS = [
+  { days: 1, label: "Snooze 1 day" },
+  { days: 3, label: "Snooze 3 days" },
+  { days: 7, label: "Snooze 1 week" },
+] as const;
+
+export function MarkReminderDoneButton({ reminderId }: { reminderId: string }) {
+  return (
+    <form action={toggleReminderDone.bind(null, reminderId, true)}>
+      <Button type="submit" variant="outline" size="sm">
+        Mark done
+      </Button>
+    </form>
+  );
+}
+
+export function SnoozeFollowUpButtons({
+  kind,
+  id,
+}: {
+  kind: "application" | "contact";
+  id: string;
+}) {
+  const action = kind === "application" ? snoozeApplicationFollowUp : snoozeContactFollowUp;
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {SNOOZE_OPTIONS.map((option) => (
+        <form key={option.days} action={action.bind(null, id, option.days)}>
+          <Button type="submit" variant="outline" size="sm">
+            {option.label}
+          </Button>
+        </form>
+      ))}
+    </div>
+  );
+}

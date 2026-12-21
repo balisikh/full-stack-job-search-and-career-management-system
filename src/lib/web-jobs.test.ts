@@ -47,4 +47,17 @@ describe("web jobs catalog", () => {
     expect(filterWebJobs("playwright", "").some((job) => job.title === "QA Engineer")).toBe(true);
     expect(getWebJob("web-developer-sky")?.company).toBe("Sky");
   });
+
+  it("gives every job an official apply link", () => {
+    for (const job of WEB_JOBS) {
+      expect(job.applyUrl.startsWith("https://")).toBe(true);
+    }
+  });
+
+  it("filters by workplace and minimum salary", () => {
+    expect(filterWebJobs("", "", "REMOTE").every((job) => job.workplace === "REMOTE")).toBe(true);
+    expect(filterWebJobs("", "", "", 60000).every((job) => job.salaryNotes.includes("£"))).toBe(true);
+    expect(filterWebJobs("", "", "", 60000).some((job) => job.company === "Wise")).toBe(true);
+    expect(filterWebJobs("", "", "", 60000).some((job) => job.company === "CGI")).toBe(false);
+  });
 });

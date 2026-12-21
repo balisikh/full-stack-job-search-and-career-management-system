@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
+import { SPONSORSHIP_OPTIONS } from "@/lib/constants";
 
 const profileSchema = z.object({
   headline: z.string().optional(),
@@ -13,6 +14,10 @@ const profileSchema = z.object({
   websiteUrl: z.string().url().optional().or(z.literal("")),
   skills: z.string().optional(),
   targetRoles: z.string().optional(),
+  noticePeriod: z.string().optional(),
+  sponsorship: z.enum(["NOT_REQUIRED", "REQUIRED", "OFFERED", "UNKNOWN"]).optional().or(z.literal("")),
+  rightToWork: z.enum(["true", "false"]).optional().or(z.literal("")),
+  commute: z.string().optional(),
 });
 
 function splitList(value?: string) {
@@ -34,35 +39,45 @@ export async function updateProfile(formData: FormData) {
     websiteUrl: formData.get("websiteUrl") || "",
     skills: formData.get("skills") || undefined,
     targetRoles: formData.get("targetRoles") || undefined,
+    noticePeriod: formData.get("noticePeriod") || undefined,
+    sponsorship: formData.get("sponsorship") || "",
+    rightToWork: formData.get("rightToWork") || "",
+    commute: formData.get("commute") || undefined,
   });
   if (!parsed.success) {
     return { error: "Check the LinkedIn, GitHub, and website URLs." };
   }
 
+  const profileData = {
+    headline: parsed.data.headline?.trim() || null,
+    summary: parsed.data.summary?.trim() || null,
+    linkedInUrl: parsed.data.linkedInUrl || null,
+    githubUrl: parsed.data.githubUrl || null,
+    websiteUrl: parsed.data.websiteUrl || null,
+    skills: splitList(parsed.data.skills),
+    targetRoles: splitList(parsed.data.targetRoles),
+    noticePeriod: parsed.data.noticePeriod?.trim() || null,
+    sponsorship:
+      parsed.data.sponsorship && SPONSORSHIP_OPTIONS.includes(parsed.data.sponsorship)
+        ? parsed.data.sponsorship
+        : null,
+    rightToWork:
+      parsed.data.rightToWork === "true" ? true : parsed.data.rightToWork === "false" ? false : null,
+    commute: parsed.data.commute?.trim() || null,
+  };
+
   await prisma.profile.upsert({
     where: { userId: user.id },
     create: {
       userId: user.id,
-      headline: parsed.data.headline?.trim() || null,
-      summary: parsed.data.summary?.trim() || null,
-      linkedInUrl: parsed.data.linkedInUrl || null,
-      githubUrl: parsed.data.githubUrl || null,
-      websiteUrl: parsed.data.websiteUrl || null,
-      skills: splitList(parsed.data.skills),
-      targetRoles: splitList(parsed.data.targetRoles),
+      ...profileData,
     },
-    update: {
-      headline: parsed.data.headline?.trim() || null,
-      summary: parsed.data.summary?.trim() || null,
-      linkedInUrl: parsed.data.linkedInUrl || null,
-      githubUrl: parsed.data.githubUrl || null,
-      websiteUrl: parsed.data.websiteUrl || null,
-      skills: splitList(parsed.data.skills),
-      targetRoles: splitList(parsed.data.targetRoles),
-    },
+    update: profileData,
   });
 
   revalidatePath("/profile");
+  revalidatePath("/jobs");
+  revalidatePath("/applications/new");
   return { success: true };
 }
 

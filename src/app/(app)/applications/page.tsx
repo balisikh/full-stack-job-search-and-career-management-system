@@ -29,6 +29,7 @@ import {
 import { KanbanBoard } from "@/components/kanban-board";
 import { EmptyState } from "@/components/empty-state";
 import { formatUkDate } from "@/lib/format";
+import { addDaysToKey, isLondonDateKey, startOfLondonDay } from "@/lib/london";
 import { selectClass } from "@/lib/form-styles";
 import { CsvImportForm } from "@/components/csv-import-form";
 
@@ -44,9 +45,23 @@ export default async function ApplicationsPage({
   const employmentType = EMPLOYMENT_TYPES.find((type) => type === params.type);
   const minSalary = Number(typeof params.minSalary === "string" ? params.minSalary : "");
   const salaryFloor = Number.isFinite(minSalary) && minSalary > 0 ? minSalary : 0;
+  const appliedFrom = typeof params.appliedFrom === "string" && isLondonDateKey(params.appliedFrom)
+    ? params.appliedFrom
+    : "";
+  const appliedTo = typeof params.appliedTo === "string" && isLondonDateKey(params.appliedTo)
+    ? params.appliedTo
+    : "";
   const showClosed = params.archived === "1" || Boolean(status && CLOSED_PIPELINE_STATUSES.includes(status));
   const filtered = Boolean(
-    q || status || companyId || workplace || employmentType || salaryFloor || params.archived === "1",
+    q ||
+      status ||
+      companyId ||
+      workplace ||
+      employmentType ||
+      salaryFloor ||
+      appliedFrom ||
+      appliedTo ||
+      params.archived === "1",
   );
 
   const [matched, total, companies] = await Promise.all([
@@ -58,6 +73,12 @@ export default async function ApplicationsPage({
         ...(companyId && { companyId }),
         ...(workplace && { workplace }),
         ...(employmentType && { employmentType }),
+        ...((appliedFrom || appliedTo) && {
+          appliedAt: {
+            ...(appliedFrom ? { gte: startOfLondonDay(appliedFrom) } : {}),
+            ...(appliedTo ? { lt: startOfLondonDay(addDaysToKey(appliedTo, 1)) } : {}),
+          },
+        }),
         ...(q && {
           OR: [
             { title: { contains: q, mode: "insensitive" as const } },
@@ -194,6 +215,26 @@ export default async function ApplicationsPage({
             defaultValue={salaryFloor || ""}
             placeholder="e.g. 60000"
             className="w-36"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="appliedFrom">Applied from</Label>
+          <Input
+            id="appliedFrom"
+            name="appliedFrom"
+            type="date"
+            defaultValue={appliedFrom}
+            className="w-40"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="appliedTo">Applied to</Label>
+          <Input
+            id="appliedTo"
+            name="appliedTo"
+            type="date"
+            defaultValue={appliedTo}
+            className="w-40"
           />
         </div>
         {params.archived === "1" && <input type="hidden" name="archived" value="1" />}
