@@ -1,0 +1,82 @@
+export type ApplicationRoleDetails = {
+  summary: string;
+  experience: string;
+  skills: string[];
+  duties: string[];
+  responsibilities: string[];
+  structured: boolean;
+};
+
+const SECTION_HEADERS = ["skills", "duties", "responsibilities"] as const;
+
+function normalize(description: string) {
+  return description.replace(/\r\n/g, "\n").trim();
+}
+
+function isSectionHeader(line: string) {
+  return SECTION_HEADERS.includes(line.trim().toLowerCase() as (typeof SECTION_HEADERS)[number]);
+}
+
+function sectionItems(lines: string[], heading: string) {
+  const start = lines.findIndex((line) => line.trim().toLowerCase() === heading);
+  if (start < 0) return [];
+
+  const items: string[] = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    if (!trimmed) {
+      if (items.length > 0) break;
+      continue;
+    }
+    if (isSectionHeader(trimmed) || /^experience:\s*/i.test(trimmed)) break;
+    items.push(trimmed.replace(/^[-*•]\s*/, "").trim());
+  }
+  return items.filter(Boolean);
+}
+
+export function parseApplicationRoleDetails(
+  description: string | null | undefined,
+): ApplicationRoleDetails {
+  const text = normalize(description ?? "");
+  if (!text) {
+    return {
+      summary: "",
+      experience: "",
+      skills: [],
+      duties: [],
+      responsibilities: [],
+      structured: false,
+    };
+  }
+
+  const lines = text.split("\n");
+  const experienceLine = lines.find((line) => /^experience:\s*/i.test(line.trim()));
+  const experience = experienceLine?.replace(/^experience:\s*/i, "").trim() ?? "";
+  const skills = sectionItems(lines, "skills");
+  const duties = sectionItems(lines, "duties");
+  const responsibilities = sectionItems(lines, "responsibilities");
+  const structured = Boolean(
+    experience || skills.length > 0 || duties.length > 0 || responsibilities.length > 0,
+  );
+
+  const summaryLines: string[] = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (/^experience:\s*/i.test(trimmed) || isSectionHeader(trimmed)) break;
+    summaryLines.push(line);
+  }
+
+  return {
+    summary: summaryLines.join("\n").trim() || (structured ? "" : text),
+    experience,
+    skills,
+    duties,
+    responsibilities,
+    structured,
+  };
+}
+
+export function applicationRoleSummary(description: string | null | undefined) {
+  const details = parseApplicationRoleDetails(description);
+  return details.summary.split("\n").find((line) => line.trim())?.trim() ?? "";
+}

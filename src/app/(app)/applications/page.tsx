@@ -32,6 +32,7 @@ import { formatUkDate } from "@/lib/format";
 import { addDaysToKey, isLondonDateKey, startOfLondonDay } from "@/lib/london";
 import { selectClass } from "@/lib/form-styles";
 import { CsvImportForm } from "@/components/csv-import-form";
+import { applicationRoleSummary } from "@/lib/application-role";
 
 export default async function ApplicationsPage({
   searchParams,
@@ -288,7 +289,8 @@ export default async function ApplicationsPage({
                 <TableRow>
                   <TableHead>Role</TableHead>
                   <TableHead>Company</TableHead>
-                  <TableHead>Location</TableHead>
+                  <TableHead>Job</TableHead>
+                  <TableHead>About the role</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Applied</TableHead>
                   <TableHead>Updated</TableHead>
@@ -303,7 +305,18 @@ export default async function ApplicationsPage({
                       </Link>
                     </TableCell>
                     <TableCell>{app.company.name}</TableCell>
-                    <TableCell>{app.location ?? "—"}</TableCell>
+                    <TableCell>
+                      {[
+                        app.location,
+                        app.workplace ? WORKPLACE_LABELS[app.workplace] : null,
+                        app.salaryNotes,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "—"}
+                    </TableCell>
+                    <TableCell className="max-w-xs text-muted-foreground">
+                      {applicationRoleSummary(app.description) || "—"}
+                    </TableCell>
                     <TableCell>
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs font-medium ${APPLICATION_STATUS_STYLES[app.status].badge}`}

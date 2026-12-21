@@ -126,6 +126,11 @@ export default async function CompanyDetailPage({
                       {application.title}
                     </Link>
                     <p className="text-sm text-muted-foreground">
+                      {[application.location, application.salaryNotes]
+                        .filter(Boolean)
+                        .join(" · ") || "Job details not set"}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
                       Updated {formatUkDate(application.updatedAt)}
                     </p>
                   </div>

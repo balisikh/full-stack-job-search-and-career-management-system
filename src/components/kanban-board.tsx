@@ -2,14 +2,16 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import type { ApplicationStatus } from "@prisma/client";
+import type { ApplicationStatus, Workplace } from "@prisma/client";
 import { updateApplicationStatus } from "@/app/actions/applications";
+import { applicationRoleSummary } from "@/lib/application-role";
 import {
   APPLICATION_STATUSES,
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUS_STYLES,
   CLOSED_PIPELINE_STATUSES,
   REJECTION_REASONS,
+  WORKPLACE_LABELS,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +19,10 @@ export type KanbanApplication = {
   id: string;
   title: string;
   status: ApplicationStatus;
+  location: string | null;
+  salaryNotes: string | null;
+  workplace: Workplace | null;
+  description: string | null;
   company: { name: string };
 };
 
@@ -104,7 +110,9 @@ export function KanbanBoard({
               </p>
             ) : (
               <ul className="max-h-[28rem] space-y-2 overflow-y-auto">
-                {column.map((app) => (
+                {column.map((app) => {
+                  const roleSummary = applicationRoleSummary(app.description);
+                  return (
                   <li
                     key={app.id}
                     draggable
@@ -124,6 +132,20 @@ export function KanbanBoard({
                       {app.title}
                     </Link>
                     <p className="mt-0.5 text-sm text-muted-foreground">{app.company.name}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {[
+                        app.location,
+                        app.workplace ? WORKPLACE_LABELS[app.workplace] : null,
+                        app.salaryNotes,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "Job details not set"}
+                    </p>
+                    {roleSummary ? (
+                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{roleSummary}</p>
+                    ) : (
+                      <p className="mt-1 text-xs text-muted-foreground">Role details not set</p>
+                    )}
                     <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                       Move to
                       <select
@@ -140,7 +162,8 @@ export function KanbanBoard({
                       </select>
                     </label>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </section>

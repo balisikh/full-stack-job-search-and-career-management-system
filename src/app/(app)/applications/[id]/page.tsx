@@ -18,6 +18,7 @@ import { NoteItem } from "@/components/note-item";
 import { DocumentForm } from "@/components/document-form";
 import { DocumentList } from "@/components/document-list";
 import { ApplicationContacts } from "@/components/application-contacts";
+import { ApplicationJobRole } from "@/components/application-job-role";
 
 export default async function ApplicationDetailPage({
   params,
@@ -101,6 +102,15 @@ export default async function ApplicationDetailPage({
           rejectionReason={application.rejectionReason}
         />
       </div>
+
+      <ApplicationJobRole
+        location={application.location}
+        salaryNotes={application.salaryNotes}
+        employmentType={application.employmentType}
+        workplace={application.workplace}
+        jobUrl={application.jobUrl}
+        description={application.description}
+      />
 
       <Card>
         <CardHeader>
