@@ -54,6 +54,14 @@ describe("web jobs catalog", () => {
     }
   });
 
+  it("includes HTML, CSS, JavaScript, and MySQL roles", () => {
+    const skills = WEB_JOBS.flatMap((job) => job.skills);
+    expect(skills).toEqual(expect.arrayContaining(["HTML", "CSS", "JavaScript", "MySQL", "PHP"]));
+    expect(WEB_JOBS.length).toBeGreaterThan(18);
+    expect(filterWebJobs("mysql", "").length).toBeGreaterThan(0);
+    expect(getWebJob("php-developer-booking")?.applyUrl).toContain("jobs.booking.com");
+  });
+
   it("filters by workplace and minimum salary", () => {
     expect(filterWebJobs("", "", "REMOTE").every((job) => job.workplace === "REMOTE")).toBe(true);
     expect(filterWebJobs("", "", "", 60000).every((job) => job.salaryNotes.includes("£"))).toBe(true);

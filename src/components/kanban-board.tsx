@@ -23,6 +23,7 @@ export type KanbanApplication = {
   salaryNotes: string | null;
   workplace: Workplace | null;
   description: string | null;
+  matchScore?: number | null;
   company: { name: string };
 };
 
@@ -146,6 +147,9 @@ export function KanbanBoard({
                     ) : (
                       <p className="mt-1 text-xs text-muted-foreground">Role details not set</p>
                     )}
+                    {app.matchScore != null ? (
+                      <p className="mt-1 text-xs text-muted-foreground">{app.matchScore}% match</p>
+                    ) : null}
                     <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                       Move to
                       <select

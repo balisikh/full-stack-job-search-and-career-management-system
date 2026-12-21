@@ -23,4 +23,36 @@ describe("parseJobPostingHeuristic", () => {
     );
     expect(result.company).toBe("");
   });
+
+  it("structures HTML, CSS, JavaScript, and MySQL role details from a posting", () => {
+    const result = parseJobPostingHeuristic(`Web Developer at Booking.com
+Location: Manchester
+Salary: £40,000 – £50,000
+Hybrid role building booking pages.
+
+Experience: 2+ years of web development.
+
+Skills
+- HTML
+- CSS
+- JavaScript
+- MySQL
+
+Duties
+- Build accessible pages from designs.
+- Write SQL queries for booking data.
+
+Responsibilities
+- Keep the website reliable for UK customers.`);
+
+    expect(result.company).toBe("Booking.com");
+    expect(result.location).toBe("Manchester");
+    expect(result.salaryNotes).toContain("£40,000");
+    expect(result.workplace).toBe("HYBRID");
+    expect(result.description).toContain("Skills");
+    expect(result.description).toContain("HTML");
+    expect(result.description).toContain("MySQL");
+    expect(result.description).toContain("Duties");
+    expect(result.description).toContain("Responsibilities");
+  });
 });

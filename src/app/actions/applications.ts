@@ -10,6 +10,10 @@ import { findOrCreateCompany } from "@/lib/companies";
 import { findDuplicateApplication } from "@/lib/duplicates";
 import { applyProfileDefaults } from "@/lib/profile-defaults";
 import {
+  formatApplicationRoleDescription,
+  splitRoleLines,
+} from "@/lib/application-role";
+import {
   APPLICATION_STATUSES,
   EMPLOYMENT_TYPES,
   SPONSORSHIP_OPTIONS,
@@ -38,6 +42,11 @@ const applicationSchema = z.object({
   appliedAt: z.string().optional(),
   rejectionReason: z.string().optional(),
   allowDuplicate: z.string().optional(),
+  summary: z.string().optional(),
+  experience: z.string().optional(),
+  skills: z.string().optional(),
+  duties: z.string().optional(),
+  responsibilities: z.string().optional(),
 });
 
 function readApplicationForm(formData: FormData) {
@@ -63,13 +72,27 @@ function readApplicationForm(formData: FormData) {
     appliedAt: formData.get("appliedAt") || undefined,
     rejectionReason: formData.get("rejectionReason") || undefined,
     allowDuplicate: formData.get("allowDuplicate") || undefined,
+    summary: formData.get("summary") || undefined,
+    experience: formData.get("experience") || undefined,
+    skills: formData.get("skills") || undefined,
+    duties: formData.get("duties") || undefined,
+    responsibilities: formData.get("responsibilities") || undefined,
   });
 }
 
 function applicationDetails(data: z.infer<typeof applicationSchema>) {
   return {
     title: data.title.trim(),
-    description: data.description?.trim() || null,
+    description:
+      formatApplicationRoleDescription({
+        summary: data.summary,
+        experience: data.experience,
+        skills: splitRoleLines(data.skills),
+        duties: splitRoleLines(data.duties),
+        responsibilities: splitRoleLines(data.responsibilities),
+      }) ||
+      data.description?.trim() ||
+      null,
     jobUrl: data.jobUrl || null,
     location: data.location?.trim() || null,
     salaryNotes: data.salaryNotes?.trim() || null,

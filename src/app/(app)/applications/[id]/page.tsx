@@ -19,6 +19,8 @@ import { DocumentForm } from "@/components/document-form";
 import { DocumentList } from "@/components/document-list";
 import { ApplicationContacts } from "@/components/application-contacts";
 import { ApplicationJobRole } from "@/components/application-job-role";
+import { ApplicationCompleteness } from "@/components/application-completeness";
+import { matchSkills } from "@/lib/tech";
 
 export default async function ApplicationDetailPage({
   params,
@@ -45,7 +47,7 @@ export default async function ApplicationDetailPage({
 
   if (!application) notFound();
 
-  const [resumes, templates, contacts] = await Promise.all([
+  const [resumes, templates, contacts, profile] = await Promise.all([
     prisma.resumeVersion.findMany({
       where: { userId: user.id },
       orderBy: { updatedAt: "desc" },
@@ -61,7 +63,13 @@ export default async function ApplicationDetailPage({
       include: { company: { select: { name: true } } },
       orderBy: { name: "asc" },
     }),
+    prisma.profile.findUnique({
+      where: { userId: user.id },
+      select: { skills: true },
+    }),
   ]);
+  const skills = profile?.skills ?? [];
+  const match = matchSkills(skills, application.description ?? "");
   const linkedIds = new Set(application.contacts.map((contact) => contact.id));
 
   const boundUpdate = updateApplication.bind(null, id);
@@ -101,7 +109,35 @@ export default async function ApplicationDetailPage({
           status={application.status}
           rejectionReason={application.rejectionReason}
         />
+        {skills.length > 0 ? (
+          <Badge variant="secondary">{match.score}% match</Badge>
+        ) : (
+          <Link href="/profile" className="text-sm underline">
+            Add skills to see your match
+          </Link>
+        )}
       </div>
+      {skills.length > 0 && match.missing.length > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Missing from your profile: {match.missing.join(", ")}
+        </p>
+      ) : null}
+
+      <ApplicationCompleteness
+        jobUrl={application.jobUrl}
+        location={application.location}
+        salaryNotes={application.salaryNotes}
+        workplace={application.workplace}
+        description={application.description}
+        contactsCount={application.contacts.length}
+        coverLetter={application.coverLetter}
+        resumeVersionId={application.resumeVersionId}
+        documentsCount={application.documents.length}
+        noticePeriod={application.noticePeriod}
+        sponsorship={application.sponsorship}
+        rightToWork={application.rightToWork}
+        commute={application.commute}
+      />
 
       <ApplicationJobRole
         location={application.location}

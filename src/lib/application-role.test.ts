@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { formatWebJobDescription, getWebJob } from "./web-jobs";
-import { applicationRoleSummary, parseApplicationRoleDetails } from "./application-role";
+import {
+  applicationRoleSummary,
+  formatApplicationRoleDescription,
+  parseApplicationRoleDetails,
+} from "./application-role";
 
 describe("application role details", () => {
   it("reads job summary and role sections from a catalog description", () => {
@@ -36,5 +40,22 @@ describe("application role details", () => {
     expect(details.structured).toBe(false);
     expect(details.summary).toBe("Build internal tools for the finance team.");
     expect(details.skills).toEqual([]);
+  });
+
+  it("rebuilds a structured description from edited role fields", () => {
+    const description = formatApplicationRoleDescription({
+      summary: "Build booking pages.",
+      experience: "2+ years",
+      skills: ["HTML", "CSS", "JavaScript", "MySQL"],
+      duties: ["Write accessible UI."],
+      responsibilities: ["Keep pages reliable."],
+    });
+
+    expect(parseApplicationRoleDetails(description).skills).toEqual([
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "MySQL",
+    ]);
   });
 });

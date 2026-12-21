@@ -16,6 +16,10 @@ import {
 } from "@/lib/constants";
 import { selectClass } from "@/lib/form-styles";
 import { WEB_JOB_TITLES } from "@/lib/web-jobs";
+import {
+  formatApplicationRoleDescription,
+  parseApplicationRoleDetails,
+} from "@/lib/application-role";
 
 type ResumeOption = { id: string; name: string };
 type TemplateOption = { id: string; name: string; body: string };
@@ -61,7 +65,15 @@ export function ApplicationForm({
   const [title, setTitle] = useState(defaults?.title ?? "");
   const [companyName, setCompanyName] = useState(defaults?.companyName ?? "");
   const [location, setLocation] = useState(defaults?.location ?? "");
-  const [description, setDescription] = useState(defaults?.description ?? "");
+  const [jobUrl, setJobUrl] = useState(defaults?.jobUrl ?? "");
+  const [salaryNotes, setSalaryNotes] = useState(defaults?.salaryNotes ?? "");
+  const [workplace, setWorkplace] = useState(defaults?.workplace ?? "");
+  const initialRole = parseApplicationRoleDetails(defaults?.description ?? "");
+  const [summary, setSummary] = useState(initialRole.summary);
+  const [experience, setExperience] = useState(initialRole.experience);
+  const [skills, setSkills] = useState(initialRole.skills.join("\n"));
+  const [duties, setDuties] = useState(initialRole.duties.join("\n"));
+  const [responsibilities, setResponsibilities] = useState(initialRole.responsibilities.join("\n"));
   const [coverLetter, setCoverLetter] = useState(defaults?.coverLetter ?? "");
   const [error, setError] = useState<string | null>(null);
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
@@ -84,7 +96,15 @@ export function ApplicationForm({
       setTitle(data.title ?? title);
       setCompanyName(data.company ?? companyName);
       setLocation(data.location ?? location);
-      setDescription(data.description ?? description);
+      if (data.jobUrl) setJobUrl(data.jobUrl);
+      if (data.salaryNotes) setSalaryNotes(data.salaryNotes);
+      if (data.workplace) setWorkplace(data.workplace);
+      const role = parseApplicationRoleDetails(data.description ?? "");
+      setSummary(role.summary);
+      setExperience(role.experience);
+      setSkills(role.skills.join("\n"));
+      setDuties(role.duties.join("\n"));
+      setResponsibilities(role.responsibilities.join("\n"));
     } catch {
       setError("Could not parse posting.");
     } finally {
@@ -94,6 +114,19 @@ export function ApplicationForm({
 
   async function handleSubmit(formData: FormData) {
     setError(null);
+    formData.set(
+      "description",
+      formatApplicationRoleDescription({
+        summary,
+        experience,
+        skills: skills.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+        duties: duties.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+        responsibilities: responsibilities
+          .split(/\r?\n/)
+          .map((item) => item.trim())
+          .filter(Boolean),
+      }),
+    );
     const result = await action(formData);
     if (result && "error" in result && result.error) {
       setError(result.error);
@@ -151,10 +184,21 @@ export function ApplicationForm({
           />
         </FormRow>
         <FormRow label="Job URL" id="jobUrl">
-          <Input id="jobUrl" name="jobUrl" type="url" defaultValue={defaults?.jobUrl ?? ""} />
+          <Input
+            id="jobUrl"
+            name="jobUrl"
+            type="url"
+            value={jobUrl}
+            onChange={(e) => setJobUrl(e.target.value)}
+          />
         </FormRow>
         <FormRow label="Salary notes" id="salaryNotes">
-          <Input id="salaryNotes" name="salaryNotes" defaultValue={defaults?.salaryNotes ?? ""} />
+          <Input
+            id="salaryNotes"
+            name="salaryNotes"
+            value={salaryNotes}
+            onChange={(e) => setSalaryNotes(e.target.value)}
+          />
         </FormRow>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
@@ -178,7 +222,8 @@ export function ApplicationForm({
             <select
               id="workplace"
               name="workplace"
-              defaultValue={defaults?.workplace ?? ""}
+              value={workplace}
+              onChange={(e) => setWorkplace(e.target.value as Workplace | "")}
               className={selectClass}
             >
               <option value="">Not set</option>
@@ -331,15 +376,53 @@ export function ApplicationForm({
             ))}
           </select>
         </div>
-        <FormRow label="Description" id="description">
+        <FormRow label="Job summary" id="summary">
           <Textarea
-            id="description"
-            name="description"
-            rows={8}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            id="summary"
+            name="summary"
+            rows={4}
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
           />
         </FormRow>
+        <FormRow label="Experience" id="experience">
+          <Input
+            id="experience"
+            name="experience"
+            value={experience}
+            onChange={(e) => setExperience(e.target.value)}
+            placeholder="e.g. 2+ years building websites with HTML, CSS, and JavaScript"
+          />
+        </FormRow>
+        <FormRow label="Skills (one per line)" id="skills">
+          <Textarea
+            id="skills"
+            name="skills"
+            rows={5}
+            value={skills}
+            onChange={(e) => setSkills(e.target.value)}
+            placeholder={"HTML\nCSS\nJavaScript\nMySQL"}
+          />
+        </FormRow>
+        <FormRow label="Duties (one per line)" id="duties">
+          <Textarea
+            id="duties"
+            name="duties"
+            rows={5}
+            value={duties}
+            onChange={(e) => setDuties(e.target.value)}
+          />
+        </FormRow>
+        <FormRow label="Responsibilities (one per line)" id="responsibilities">
+          <Textarea
+            id="responsibilities"
+            name="responsibilities"
+            rows={5}
+            value={responsibilities}
+            onChange={(e) => setResponsibilities(e.target.value)}
+          />
+        </FormRow>
+        <input type="hidden" name="description" value="" />
         {error && <p className="text-sm text-destructive">{error}</p>}
         {duplicateId && (
           <label className="flex items-center gap-2 text-sm">

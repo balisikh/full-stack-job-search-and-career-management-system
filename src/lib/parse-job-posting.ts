@@ -1,8 +1,14 @@
+import { formatApplicationRoleDescription } from "@/lib/application-role";
+import { extractTech } from "@/lib/tech";
+
 export type ParsedJobPosting = {
   title: string;
   company: string;
   description: string;
   location: string;
+  salaryNotes: string;
+  workplace: string;
+  jobUrl: string;
 };
 
 function normalize(text: string): string {
@@ -10,7 +16,7 @@ function normalize(text: string): string {
 }
 
 function parseLabeledLine(lines: string[], keys: string[]): string {
-  for (const line of lines.slice(0, 20)) {
+  for (const line of lines.slice(0, 30)) {
     const match = line.match(/^([^:]{2,40}):\s*(.+)$/i);
     if (!match) continue;
     const label = match[1].toLowerCase();
@@ -21,10 +27,112 @@ function parseLabeledLine(lines: string[], keys: string[]): string {
   return "";
 }
 
+function headingKey(line: string) {
+  return line.replace(/[:\-]+$/, "").trim().toLowerCase();
+}
+
+function collectSection(lines: string[], headings: string[]) {
+  const start = lines.findIndex((line) => headings.includes(headingKey(line)));
+  if (start < 0) return [];
+
+  const items: string[] = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    if (!trimmed) {
+      if (items.length > 0) break;
+      continue;
+    }
+    const key = headingKey(trimmed);
+    if (
+      [
+        "skills",
+        "requirements",
+        "duties",
+        "responsibilities",
+        "experience",
+        "about the role",
+        "what you'll do",
+        "you will",
+      ].includes(key)
+    ) {
+      break;
+    }
+    items.push(trimmed.replace(/^[-*•]\s*/, "").trim());
+  }
+  return items.filter(Boolean);
+}
+
+function extractExperience(text: string, lines: string[]) {
+  const labeled = parseLabeledLine(lines, ["experience"]);
+  if (labeled) return labeled;
+  const match = text.match(/(\d+\+?\s*(?:\+|plus)?\s*years?[^\n.]*)/i);
+  return match?.[1]?.trim() ?? "";
+}
+
+function extractSalary(text: string, lines: string[]) {
+  const labeled = parseLabeledLine(lines, ["salary", "pay", "compensation"]);
+  if (labeled) return labeled;
+  const match = text.match(/£\s?\d[\d,]*(?:\s*[–-]\s*£?\s?\d[\d,]*)?/);
+  return match?.[0]?.replace(/\s+/g, " ").trim() ?? "";
+}
+
+function extractWorkplace(text: string) {
+  if (/\bremote\b/i.test(text)) return "REMOTE";
+  if (/\bhybrid\b/i.test(text)) return "HYBRID";
+  if (/\bon[- ]?site\b|\boffice[- ]based\b/i.test(text)) return "ONSITE";
+  return "";
+}
+
+function extractJobUrl(text: string) {
+  const match = text.match(/https?:\/\/[^\s)]+/i);
+  return match?.[0] ?? "";
+}
+
+export function structureJobPostingDescription(raw: string) {
+  const text = normalize(raw);
+  if (!text) return "";
+
+  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  const skills = [
+    ...collectSection(lines, ["skills", "requirements", "tech stack", "technologies"]),
+    ...extractTech(text),
+  ].filter((skill, index, all) => all.findIndex((item) => item.toLowerCase() === skill.toLowerCase()) === index);
+  const duties = collectSection(lines, ["duties", "what you'll do", "you will", "the role", "about the role"]);
+  const responsibilities = collectSection(lines, ["responsibilities"]);
+  const bullets = lines
+    .filter((line) => /^[-*•]\s+/.test(line))
+    .map((line) => line.replace(/^[-*•]\s*/, "").trim());
+  const experience = extractExperience(text, lines);
+  const summary =
+    lines.find((line) => !/^[-*•]/.test(line) && !headingKey(line).includes("skill") && line.length > 40) ??
+    lines[0] ??
+    "";
+
+  if (skills.length === 0 && duties.length === 0 && responsibilities.length === 0 && !experience) {
+    return text;
+  }
+
+  return formatApplicationRoleDescription({
+    summary,
+    experience,
+    skills: skills.slice(0, 12),
+    duties: (duties.length > 0 ? duties : bullets).slice(0, 8),
+    responsibilities: responsibilities.slice(0, 8),
+  });
+}
+
 export function parseJobPostingHeuristic(raw: string): ParsedJobPosting {
   const text = normalize(raw);
   if (!text) {
-    return { title: "", company: "", description: "", location: "" };
+    return {
+      title: "",
+      company: "",
+      description: "",
+      location: "",
+      salaryNotes: "",
+      workplace: "",
+      jobUrl: "",
+    };
   }
 
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -58,7 +166,6 @@ export function parseJobPostingHeuristic(raw: string): ParsedJobPosting {
   }
 
   const location = parseLabeledLine(lines, ["location", "city", "office"]);
-
   const descriptionStart = title === firstLine ? 1 : 0;
   const description = lines.slice(descriptionStart).join("\n").trim();
 
@@ -66,7 +173,10 @@ export function parseJobPostingHeuristic(raw: string): ParsedJobPosting {
     title,
     company,
     location,
-    description: description || text,
+    salaryNotes: extractSalary(text, lines),
+    workplace: extractWorkplace(text),
+    jobUrl: extractJobUrl(text),
+    description: structureJobPostingDescription(description || text),
   };
 }
 
@@ -92,7 +202,7 @@ export async function parseJobPosting(raw: string): Promise<ParsedJobPosting> {
           {
             role: "system",
             content:
-              "Extract job posting fields as JSON with keys title, company, description, location. Use empty strings when unknown. Do not invent data.",
+              "Extract job posting fields as JSON with keys title, company, description, location, salaryNotes, workplace, jobUrl. Use empty strings when unknown. Do not invent data.",
           },
           { role: "user", content: raw.slice(0, 12000) },
         ],
@@ -112,7 +222,12 @@ export async function parseJobPosting(raw: string): Promise<ParsedJobPosting> {
       title: parsed.title?.trim() || heuristic.title,
       company: parsed.company?.trim() || heuristic.company,
       location: parsed.location?.trim() || heuristic.location,
-      description: parsed.description?.trim() || heuristic.description,
+      salaryNotes: parsed.salaryNotes?.trim() || heuristic.salaryNotes,
+      workplace: parsed.workplace?.trim() || heuristic.workplace,
+      jobUrl: parsed.jobUrl?.trim() || heuristic.jobUrl,
+      description: structureJobPostingDescription(
+        parsed.description?.trim() || heuristic.description,
+      ),
     };
   } catch {
     return heuristic;

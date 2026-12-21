@@ -32,7 +32,8 @@ import { formatUkDate } from "@/lib/format";
 import { addDaysToKey, isLondonDateKey, startOfLondonDay } from "@/lib/london";
 import { selectClass } from "@/lib/form-styles";
 import { CsvImportForm } from "@/components/csv-import-form";
-import { applicationRoleSummary } from "@/lib/application-role";
+import { applicationRoleSummary, parseApplicationRoleDetails } from "@/lib/application-role";
+import { extractTech, matchSkills } from "@/lib/tech";
 
 export default async function ApplicationsPage({
   searchParams,
@@ -52,6 +53,7 @@ export default async function ApplicationsPage({
   const appliedTo = typeof params.appliedTo === "string" && isLondonDateKey(params.appliedTo)
     ? params.appliedTo
     : "";
+  const skill = typeof params.skill === "string" ? params.skill.trim() : "";
   const showClosed = params.archived === "1" || Boolean(status && CLOSED_PIPELINE_STATUSES.includes(status));
   const filtered = Boolean(
     q ||
@@ -62,10 +64,11 @@ export default async function ApplicationsPage({
       salaryFloor ||
       appliedFrom ||
       appliedTo ||
+      skill ||
       params.archived === "1",
   );
 
-  const [matched, total, companies] = await Promise.all([
+  const [matched, total, companies, profile, skillSource] = await Promise.all([
     prisma.application.findMany({
       where: {
         userId: user.id,
@@ -85,6 +88,7 @@ export default async function ApplicationsPage({
             { title: { contains: q, mode: "insensitive" as const } },
             { company: { name: { contains: q, mode: "insensitive" as const } } },
             { location: { contains: q, mode: "insensitive" as const } },
+            { description: { contains: q, mode: "insensitive" as const } },
           ],
         }),
       },
@@ -97,11 +101,32 @@ export default async function ApplicationsPage({
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
+    prisma.profile.findUnique({
+      where: { userId: user.id },
+      select: { skills: true },
+    }),
+    prisma.application.findMany({
+      where: { userId: user.id },
+      select: { description: true },
+    }),
   ]);
 
-  const applications = salaryFloor
-    ? matched.filter((app) => salaryOverlapsMinimum(app.salaryNotes, salaryFloor))
-    : matched;
+  const skills = profile?.skills ?? [];
+  const skillOptions = [
+    ...new Set(
+      skillSource.flatMap((app) => [
+        ...parseApplicationRoleDetails(app.description).skills,
+        ...extractTech(app.description ?? ""),
+      ]),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+
+  const applications = matched.filter((app) => {
+    if (salaryFloor && !salaryOverlapsMinimum(app.salaryNotes, salaryFloor)) return false;
+    if (!skill) return true;
+    const haystack = `${app.description ?? ""} ${app.title}`.toLowerCase();
+    return haystack.includes(skill.toLowerCase());
+  });
 
   return (
     <div>
@@ -138,7 +163,7 @@ export default async function ApplicationsPage({
             name="q"
             type="search"
             defaultValue={q}
-            placeholder="Role, company or location"
+            placeholder="Role, company, location, or skill"
           />
         </div>
         <div className="space-y-1.5">
@@ -219,6 +244,17 @@ export default async function ApplicationsPage({
           />
         </div>
         <div className="space-y-1.5">
+          <Label htmlFor="skill">Skill</Label>
+          <select id="skill" name="skill" defaultValue={skill} className={`${selectClass} w-auto`}>
+            <option value="">All skills</option>
+            {skillOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
           <Label htmlFor="appliedFrom">Applied from</Label>
           <Input
             id="appliedFrom"
@@ -281,7 +317,13 @@ export default async function ApplicationsPage({
             <TabsTrigger value="list">List</TabsTrigger>
           </TabsList>
           <TabsContent value="kanban" className="mt-4">
-            <KanbanBoard applications={applications} showClosed={showClosed} />
+            <KanbanBoard
+              applications={applications.map((app) => ({
+                ...app,
+                matchScore: skills.length ? matchSkills(skills, app.description ?? "").score : null,
+              }))}
+              showClosed={showClosed}
+            />
           </TabsContent>
           <TabsContent value="list" className="mt-4">
             <Table>
@@ -291,6 +333,7 @@ export default async function ApplicationsPage({
                   <TableHead>Company</TableHead>
                   <TableHead>Job</TableHead>
                   <TableHead>About the role</TableHead>
+                  <TableHead>Match</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Applied</TableHead>
                   <TableHead>Updated</TableHead>
@@ -316,6 +359,9 @@ export default async function ApplicationsPage({
                     </TableCell>
                     <TableCell className="max-w-xs text-muted-foreground">
                       {applicationRoleSummary(app.description) || "—"}
+                    </TableCell>
+                    <TableCell>
+                      {skills.length ? `${matchSkills(skills, app.description ?? "").score}%` : "—"}
                     </TableCell>
                     <TableCell>
                       <span

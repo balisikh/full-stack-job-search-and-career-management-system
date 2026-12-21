@@ -80,3 +80,40 @@ export function applicationRoleSummary(description: string | null | undefined) {
   const details = parseApplicationRoleDetails(description);
   return details.summary.split("\n").find((line) => line.trim())?.trim() ?? "";
 }
+
+export function splitRoleLines(value: string | null | undefined) {
+  return (value ?? "")
+    .split(/\r?\n/)
+    .map((item) => item.replace(/^[-*•]\s*/, "").trim())
+    .filter(Boolean);
+}
+
+export function formatApplicationRoleDescription(details: {
+  summary?: string | null;
+  experience?: string | null;
+  skills?: string[];
+  duties?: string[];
+  responsibilities?: string[];
+}) {
+  const summary = details.summary?.trim() ?? "";
+  const experience = details.experience?.trim() ?? "";
+  const skills = details.skills ?? [];
+  const duties = details.duties ?? [];
+  const responsibilities = details.responsibilities ?? [];
+
+  if (!summary && !experience && skills.length === 0 && duties.length === 0 && responsibilities.length === 0) {
+    return "";
+  }
+
+  return [
+    summary,
+    experience ? `Experience: ${experience}` : "",
+    skills.length > 0 ? ["Skills", ...skills.map((skill) => `- ${skill}`)].join("\n") : "",
+    duties.length > 0 ? ["Duties", ...duties.map((duty) => `- ${duty}`)].join("\n") : "",
+    responsibilities.length > 0
+      ? ["Responsibilities", ...responsibilities.map((item) => `- ${item}`)].join("\n")
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
