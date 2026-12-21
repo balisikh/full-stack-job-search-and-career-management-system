@@ -13,6 +13,7 @@ import {
   formatApplicationRoleDescription,
   splitRoleLines,
 } from "@/lib/application-role";
+import { isFullJobPosting } from "@/lib/job-posting-layout";
 import {
   APPLICATION_STATUSES,
   EMPLOYMENT_TYPES,
@@ -84,6 +85,7 @@ function applicationDetails(data: z.infer<typeof applicationSchema>) {
   return {
     title: data.title.trim(),
     description:
+      (isFullJobPosting(data.description) ? data.description?.trim() : "") ||
       formatApplicationRoleDescription({
         summary: data.summary,
         experience: data.experience,

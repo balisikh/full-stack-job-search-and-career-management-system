@@ -1,3 +1,11 @@
+import { extractTech } from "@/lib/tech";
+import {
+  isFullJobPosting,
+  parseJobPostingLayout,
+  postingSectionItems,
+  postingSectionText,
+} from "@/lib/job-posting-layout";
+
 export type ApplicationRoleDetails = {
   summary: string;
   experience: string;
@@ -46,6 +54,33 @@ export function parseApplicationRoleDetails(
       duties: [],
       responsibilities: [],
       structured: false,
+    };
+  }
+
+  if (isFullJobPosting(text)) {
+    const layout = parseJobPostingLayout(text);
+    const roleText = postingSectionText(layout, ["The Role", "About the role"]);
+    const lookingFor = postingSectionItems(layout, [
+      "What we're looking for",
+      "What we are looking for",
+      "Requirements",
+    ]);
+    const duties = postingSectionItems(layout, ["Responsibilities", "Duties"]);
+    const experienceMatch = text.match(/(\d+\+?\s*(?:\+|plus)?\s*years?[^\n.]*)/i);
+    const skills = extractTech(text);
+    const summary =
+      roleText.split("\n").find((line) => line.trim())?.trim() ||
+      layout.sections.flatMap((section) => section.blocks).find((block) => block.type === "paragraph")
+        ?.text ||
+      "";
+
+    return {
+      summary,
+      experience: experienceMatch?.[1]?.trim() ?? "",
+      skills,
+      duties,
+      responsibilities: lookingFor,
+      structured: Boolean(summary || skills.length || duties.length || lookingFor.length),
     };
   }
 

@@ -20,6 +20,7 @@ import {
   formatApplicationRoleDescription,
   parseApplicationRoleDetails,
 } from "@/lib/application-role";
+import { isFullJobPosting } from "@/lib/job-posting-layout";
 
 type ResumeOption = { id: string; name: string };
 type TemplateOption = { id: string; name: string; body: string };
@@ -69,6 +70,9 @@ export function ApplicationForm({
   const [salaryNotes, setSalaryNotes] = useState(defaults?.salaryNotes ?? "");
   const [workplace, setWorkplace] = useState(defaults?.workplace ?? "");
   const initialRole = parseApplicationRoleDetails(defaults?.description ?? "");
+  const [posting, setPosting] = useState(
+    isFullJobPosting(defaults?.description) ? (defaults?.description ?? "") : "",
+  );
   const [summary, setSummary] = useState(initialRole.summary);
   const [experience, setExperience] = useState(initialRole.experience);
   const [skills, setSkills] = useState(initialRole.skills.join("\n"));
@@ -100,6 +104,7 @@ export function ApplicationForm({
       if (data.salaryNotes) setSalaryNotes(data.salaryNotes);
       if (data.workplace) setWorkplace(data.workplace);
       const role = parseApplicationRoleDetails(data.description ?? "");
+      setPosting(isFullJobPosting(pasteText) ? pasteText.trim() : data.description ?? "");
       setSummary(role.summary);
       setExperience(role.experience);
       setSkills(role.skills.join("\n"));
@@ -116,16 +121,17 @@ export function ApplicationForm({
     setError(null);
     formData.set(
       "description",
-      formatApplicationRoleDescription({
-        summary,
-        experience,
-        skills: skills.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
-        duties: duties.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
-        responsibilities: responsibilities
-          .split(/\r?\n/)
-          .map((item) => item.trim())
-          .filter(Boolean),
-      }),
+      posting.trim() ||
+        formatApplicationRoleDescription({
+          summary,
+          experience,
+          skills: skills.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+          duties: duties.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+          responsibilities: responsibilities
+            .split(/\r?\n/)
+            .map((item) => item.trim())
+            .filter(Boolean),
+        }),
     );
     const result = await action(formData);
     if (result && "error" in result && result.error) {
@@ -376,6 +382,16 @@ export function ApplicationForm({
             ))}
           </select>
         </div>
+        <FormRow label="Full job posting" id="posting">
+          <Textarea
+            id="posting"
+            name="posting"
+            rows={12}
+            value={posting}
+            onChange={(e) => setPosting(e.target.value)}
+            placeholder="Paste the full posting here to keep About the job in the original layout."
+          />
+        </FormRow>
         <FormRow label="Job summary" id="summary">
           <Textarea
             id="summary"

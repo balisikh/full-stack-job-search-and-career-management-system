@@ -2,6 +2,11 @@ import Link from "next/link";
 import type { EmploymentType, Workplace } from "@prisma/client";
 import { parseApplicationRoleDetails } from "@/lib/application-role";
 import {
+  parseJobPostingLayout,
+  type JobPostingBlock,
+  type JobPostingSection,
+} from "@/lib/job-posting-layout";
+import {
   EMPLOYMENT_TYPE_LABELS,
   WORKPLACE_LABELS,
 } from "@/lib/constants";
@@ -17,6 +22,96 @@ type ApplicationJobRoleProps = {
   description: string | null;
 };
 
+function fallbackSections({
+  location,
+  salaryNotes,
+  employmentType,
+  workplace,
+  description,
+}: ApplicationJobRoleProps): JobPostingSection[] {
+  const role = parseApplicationRoleDetails(description);
+  const sections: JobPostingSection[] = [
+    {
+      heading: "About the job",
+      blocks: [
+        ...(location ? [{ type: "meta" as const, label: "Location", value: location }] : []),
+        ...(workplace
+          ? [{ type: "meta" as const, label: "Workplace", value: WORKPLACE_LABELS[workplace] }]
+          : []),
+        ...(employmentType
+          ? [
+              {
+                type: "meta" as const,
+                label: "Employment type",
+                value: EMPLOYMENT_TYPE_LABELS[employmentType],
+              },
+            ]
+          : []),
+        ...(salaryNotes ? [{ type: "meta" as const, label: "Salary", value: salaryNotes }] : []),
+      ],
+    },
+  ];
+
+  if (role.summary) {
+    sections.push({
+      heading: "The Role",
+      blocks: [{ type: "paragraph", text: role.summary }],
+    });
+  }
+  if (role.experience || role.skills.length > 0) {
+    sections.push({
+      heading: "What we're looking for",
+      blocks: [
+        ...(role.experience
+          ? [{ type: "item" as const, text: `Experience: ${role.experience}` }]
+          : []),
+        ...role.skills.map((skill) => ({ type: "item" as const, text: skill })),
+      ],
+    });
+  }
+  if (role.duties.length > 0) {
+    sections.push({
+      heading: "Duties",
+      blocks: role.duties.map((duty) => ({ type: "item", text: duty })),
+    });
+  }
+  if (role.responsibilities.length > 0) {
+    sections.push({
+      heading: "Responsibilities",
+      blocks: role.responsibilities.map((item) => ({ type: "item", text: item })),
+    });
+  }
+  return sections;
+}
+
+function PostingBlocks({ blocks }: { blocks: JobPostingBlock[] }) {
+  const items = blocks.filter((block) => block.type === "item");
+  const rest = blocks.filter((block) => block.type !== "item");
+
+  return (
+    <div className="space-y-3">
+      {rest.map((block, index) =>
+        block.type === "meta" ? (
+          <p key={`${block.label}-${index}`}>
+            <span className="font-medium">{block.label}:</span> {block.value}
+          </p>
+        ) : (
+          <p key={`${block.text}-${index}`} className="leading-6">
+            {block.text}
+          </p>
+        ),
+      )}
+      {items.length > 0 ? (
+        <ul className="list-disc space-y-2 pl-5">
+          {items.map((block) => (
+            <li key={block.text}>{block.text}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 export function ApplicationJobRole({
   location,
   salaryNotes,
@@ -25,39 +120,51 @@ export function ApplicationJobRole({
   jobUrl,
   description,
 }: ApplicationJobRoleProps) {
+  const layout = parseJobPostingLayout(description);
   const role = parseApplicationRoleDetails(description);
-  const hasJobFacts = Boolean(location || salaryNotes || employmentType || workplace || jobUrl);
+  const sections = layout.fullPosting
+    ? layout.sections
+    : fallbackSections({
+        location,
+        salaryNotes,
+        employmentType,
+        workplace,
+        jobUrl,
+        description,
+      });
+  const hasContent = sections.some((section) => section.blocks.length > 0);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">About the job</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          {hasJobFacts ? (
-            <div className="flex flex-wrap gap-2">
-              {location ? <Badge variant="secondary">{location}</Badge> : null}
-              {workplace ? <Badge variant="secondary">{WORKPLACE_LABELS[workplace]}</Badge> : null}
-              {employmentType ? (
-                <Badge variant="secondary">{EMPLOYMENT_TYPE_LABELS[employmentType]}</Badge>
-              ) : null}
-              {salaryNotes ? <Badge variant="secondary">{salaryNotes}</Badge> : null}
-            </div>
+        <CardContent className="space-y-6 text-sm">
+          {layout.fullPosting && location && !layout.location ? (
+            <p>
+              <span className="font-medium">Location:</span> {location}
+            </p>
+          ) : null}
+          {hasContent ? (
+            sections.map((section) => (
+              <section key={section.heading} className="space-y-3">
+                {section.heading !== "About the job" ? (
+                  <h3 className="text-base font-semibold">{section.heading}</h3>
+                ) : null}
+                <PostingBlocks blocks={section.blocks} />
+              </section>
+            ))
           ) : (
-            <p className="text-muted-foreground">No location, workplace, or salary saved yet.</p>
+            <p className="text-muted-foreground">
+              Paste the full posting in the form below so About the job can show the original sections.
+            </p>
           )}
-          {role.summary ? <p>{role.summary}</p> : null}
           {jobUrl ? (
             <p>
               <Link href={jobUrl} className="underline" target="_blank" rel="noreferrer">
                 Open job posting
               </Link>
-            </p>
-          ) : null}
-          {!hasJobFacts && !role.summary ? (
-            <p className="text-muted-foreground">
-              Add the posting details in the form below so this application records the job.
             </p>
           ) : null}
         </CardContent>
@@ -111,9 +218,7 @@ export function ApplicationJobRole({
           role.duties.length === 0 &&
           role.responsibilities.length === 0 ? (
             <p className="text-muted-foreground">
-              {role.summary
-                ? "This posting does not list experience, skills, duties, or responsibilities yet."
-                : "Add experience, skills, duties, and responsibilities in the description below."}
+              Add experience, skills, duties, and responsibilities in the form below.
             </p>
           ) : null}
         </CardContent>

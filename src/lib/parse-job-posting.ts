@@ -1,4 +1,5 @@
 import { formatApplicationRoleDescription } from "@/lib/application-role";
+import { isFullJobPosting } from "@/lib/job-posting-layout";
 import { extractTech } from "@/lib/tech";
 
 export type ParsedJobPosting = {
@@ -77,8 +78,8 @@ function extractSalary(text: string, lines: string[]) {
 }
 
 function extractWorkplace(text: string) {
-  if (/\bremote\b/i.test(text)) return "REMOTE";
   if (/\bhybrid\b/i.test(text)) return "HYBRID";
+  if (/\bremote\b/i.test(text)) return "REMOTE";
   if (/\bon[- ]?site\b|\boffice[- ]based\b/i.test(text)) return "ONSITE";
   return "";
 }
@@ -91,6 +92,7 @@ function extractJobUrl(text: string) {
 export function structureJobPostingDescription(raw: string) {
   const text = normalize(raw);
   if (!text) return "";
+  if (isFullJobPosting(text)) return text;
 
   const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
   const skills = [
@@ -164,6 +166,15 @@ export function parseJobPostingHeuristic(raw: string): ParsedJobPosting {
   if (!company) {
     company = parseLabeledLine(lines, ["company", "employer", "organization"]);
   }
+  if (!company) {
+    const about = lines.find((line) => /^about\s+(?!the\s+(job|role)\b).+/i.test(line));
+    company = about?.replace(/^about\s+/i, "").trim() ?? "";
+  }
+  if (!title || /^about the job$/i.test(title)) {
+    const roleLine = lines.find((line) => /\bas\s+[A-Z][^.]{3,80}\s+for\s+/i.test(line));
+    const roleMatch = roleLine?.match(/\bas\s+([^.]{3,80}?)\s+for\s+/i);
+    title = roleMatch?.[1]?.trim() || title;
+  }
 
   const location = parseLabeledLine(lines, ["location", "city", "office"]);
   const descriptionStart = title === firstLine ? 1 : 0;
@@ -176,7 +187,9 @@ export function parseJobPostingHeuristic(raw: string): ParsedJobPosting {
     salaryNotes: extractSalary(text, lines),
     workplace: extractWorkplace(text),
     jobUrl: extractJobUrl(text),
-    description: structureJobPostingDescription(description || text),
+    description: isFullJobPosting(text)
+      ? text
+      : structureJobPostingDescription(description || text),
   };
 }
 
