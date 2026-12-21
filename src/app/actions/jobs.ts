@@ -28,15 +28,21 @@ export async function saveWebJob(slug: string) {
       data: { website: job.applyUrl },
     });
   }
-  const profile = await prisma.profile.findUnique({
-    where: { userId: user.id },
-    select: {
-      noticePeriod: true,
-      sponsorship: true,
-      rightToWork: true,
-      commute: true,
-    },
-  });
+  const [profile, activeResume] = await Promise.all([
+    prisma.profile.findUnique({
+      where: { userId: user.id },
+      select: {
+        noticePeriod: true,
+        sponsorship: true,
+        rightToWork: true,
+        commute: true,
+      },
+    }),
+    prisma.resumeVersion.findFirst({
+      where: { userId: user.id, isActive: true },
+      select: { id: true },
+    }),
+  ]);
   const defaults = applyProfileDefaults(
     {
       noticePeriod: null,
@@ -61,6 +67,7 @@ export async function saveWebJob(slug: string) {
       sponsorship: defaults.sponsorship,
       rightToWork: defaults.rightToWork,
       commute: defaults.commute,
+      resumeVersionId: activeResume?.id ?? null,
       status: "SAVED",
       statusChanges: {
         create: { toStatus: "SAVED" },

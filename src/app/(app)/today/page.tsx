@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { ACTIVE_PIPELINE_STATUSES, APPLICATION_STATUS_LABELS } from "@/lib/constants";
 import { formatUkDateTime } from "@/lib/format";
+import { interviewNeedsDebrief } from "@/lib/interview-debrief";
 import { londonDateKey, londonWeekday } from "@/lib/london";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
@@ -19,7 +20,7 @@ export default async function TodayPage() {
   const quietBefore = new Date(now.getTime() - QUIET_DAYS * 24 * 60 * 60 * 1000);
   const todayKey = londonDateKey(now);
 
-  const [followUps, interviews, reminders, quiet, offers, contacts] = await Promise.all([
+  const [followUps, interviews, pastInterviews, reminders, quiet, offers, contacts] = await Promise.all([
     prisma.application.findMany({
       where: {
         userId: user.id,
@@ -36,6 +37,14 @@ export default async function TodayPage() {
       },
       include: { application: { include: { company: true } } },
       orderBy: { scheduledAt: "asc" },
+    }),
+    prisma.interview.findMany({
+      where: {
+        application: { userId: user.id },
+        scheduledAt: { lt: now },
+      },
+      include: { application: { include: { company: true } } },
+      orderBy: { scheduledAt: "desc" },
     }),
     prisma.reminder.findMany({
       where: { userId: user.id, done: false },
@@ -68,6 +77,7 @@ export default async function TodayPage() {
   ]);
 
   const overdueFollowUps = followUps.filter((app) => app.followUpAt && app.followUpAt < now);
+  const debriefs = pastInterviews.filter((interview) => interviewNeedsDebrief(interview, now));
   const dueReminders = reminders.filter(
     (reminder) => reminder.dueAt < now || londonDateKey(reminder.dueAt) === todayKey,
   );
@@ -83,6 +93,7 @@ export default async function TodayPage() {
   );
 
   const empty =
+    debriefs.length === 0 &&
     overdueFollowUps.length === 0 &&
     interviews.length === 0 &&
     dueReminders.length === 0 &&
@@ -94,7 +105,7 @@ export default async function TodayPage() {
     <div className="space-y-6">
       <PageHeading
         title="Today"
-        description="Overdue follow-ups, interviews in the next 48 hours, offer deadlines, contact follow-ups, reminders due today, and quiet applications."
+        description="Overdue follow-ups, interviews that still need a debrief, interviews in the next 48 hours, offer deadlines, contact follow-ups, reminders due today, and quiet applications."
       />
 
       {londonWeekday(now) === "Mon" && (
@@ -116,6 +127,29 @@ export default async function TodayPage() {
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Debriefs to complete</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {debriefs.length === 0 && (
+                <p className="text-sm text-muted-foreground">No interviews are waiting for a debrief.</p>
+              )}
+              {debriefs.map((interview) => (
+                <p key={interview.id} className="text-sm">
+                  <Link href={`/applications/${interview.applicationId}`} className="font-medium underline">
+                    {interview.application.title}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {interview.application.company.name} · {formatUkDateTime(interview.scheduledAt)} ·
+                    complete the debrief
+                  </span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Overdue follow-ups</CardTitle>

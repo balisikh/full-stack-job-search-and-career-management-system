@@ -15,7 +15,7 @@ export default async function NewApplicationPage({
     prisma.resumeVersion.findMany({
       where: { userId: user.id },
       orderBy: { updatedAt: "desc" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, isActive: true },
     }),
     prisma.coverLetterTemplate.findMany({
       where: { userId: user.id },
@@ -47,6 +47,7 @@ export default async function NewApplicationPage({
             templates={templates}
             defaults={{
               ...(companyName ? { companyName } : {}),
+              resumeVersionId: resumes.find((resume) => resume.isActive)?.id ?? "",
               noticePeriod: profile?.noticePeriod ?? "",
               sponsorship: profile?.sponsorship ?? "",
               rightToWork:
