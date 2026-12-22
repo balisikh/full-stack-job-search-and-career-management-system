@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/authz";
-import { formatUkDateTime } from "@/lib/format";
+import { formatUkDate, formatUkDateTime } from "@/lib/format";
 import { formatLondonDay } from "@/lib/london";
 import { buildWeeklyReview } from "@/lib/weekly-review";
 import { PageHeading } from "@/components/page-heading";
@@ -18,6 +18,36 @@ export default async function WeeklyReviewPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">This week&apos;s goals</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {review.goals.length === 0 ? (
+              <p className="text-muted-foreground">
+                No goal is set for this week.{" "}
+                <Link href="/goals" className="underline">
+                  Set a goal
+                </Link>
+              </p>
+            ) : (
+              review.goals.map((goal) => (
+                <div key={goal.id} className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium">{goal.label}</p>
+                    <p className="text-muted-foreground">
+                      {formatUkDate(goal.periodStart)} – {formatUkDate(goal.periodEnd)}
+                    </p>
+                  </div>
+                  <p className="tabular-nums">
+                    {goal.progress} / {goal.targetCount}
+                  </p>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base">

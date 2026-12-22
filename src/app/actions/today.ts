@@ -52,6 +52,20 @@ export async function completeApplicationFollowUp(id: string): Promise<void> {
   revalidatePath(`/applications/${id}`);
 }
 
+export async function completeContactFollowUp(id: string): Promise<void> {
+  const user = await requireUser();
+  const contact = await prisma.contact.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!contact) return;
+
+  await prisma.contact.update({
+    where: { id },
+    data: { nextFollowUpAt: null, lastContactedAt: new Date() },
+  });
+  revalidateTodayPaths();
+}
+
 export async function snoozeContactFollowUp(id: string, days: number): Promise<void> {
   const user = await requireUser();
   if (!SNOOZE_DAYS.has(days)) return;

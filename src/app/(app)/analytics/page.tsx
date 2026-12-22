@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { averageDaysInStage, funnel, rates, weeklyApplied } from "@/lib/analytics";
+import { averageDaysInStage, funnel, rates, sourceBreakdown, weeklyApplied } from "@/lib/analytics";
 import {
   APPLICATION_STATUSES,
   APPLICATION_STATUS_LABELS,
@@ -38,6 +38,7 @@ export default async function AnalyticsPage() {
       status: true,
       createdAt: true,
       appliedAt: true,
+      source: true,
       rejectionReason: true,
       statusChanges: { select: { fromStatus: true, toStatus: true, changedAt: true } },
     },
@@ -56,6 +57,7 @@ export default async function AnalyticsPage() {
     status,
     count: applications.filter((a) => a.status === status).length,
   })).filter((s) => s.count > 0);
+  const sources = sourceBreakdown(applications);
   const rejectionCounts = applications
     .filter((app) => app.status === "REJECTED" || app.rejectionReason)
     .reduce<Record<string, number>>((counts, app) => {
@@ -167,6 +169,22 @@ export default async function AnalyticsPage() {
                     />
                     {APPLICATION_STATUS_LABELS[s.status]}
                     <span className="ml-auto tabular-nums text-muted-foreground">{s.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+
+            <Panel
+              title="Sources"
+              description="Which sources led to interviews and offers."
+            >
+              <ul className="space-y-3 text-sm">
+                {sources.map((row) => (
+                  <li key={row.source} className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span>{row.label}</span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {row.total} tracked · {row.interviewed} interviewed · {row.offered} offers
+                    </span>
                   </li>
                 ))}
               </ul>

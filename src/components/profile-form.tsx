@@ -23,6 +23,7 @@ type ProfileDefaults = {
   sponsorship: string;
   rightToWork: string;
   commute: string;
+  targetSalary: string;
 };
 
 export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
@@ -87,6 +88,18 @@ export function ProfileForm({ defaults }: { defaults: ProfileDefaults }) {
           name="commute"
           placeholder="e.g. 35 minutes from Manchester"
           defaultValue={defaults.commute}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="targetSalary">Target salary</Label>
+        <Input
+          id="targetSalary"
+          name="targetSalary"
+          type="number"
+          min={0}
+          step={1000}
+          placeholder="e.g. 60000"
+          defaultValue={defaults.targetSalary}
         />
       </div>
       <div className="space-y-2">

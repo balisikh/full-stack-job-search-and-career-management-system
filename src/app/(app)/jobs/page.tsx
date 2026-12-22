@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { WEB_JOB_TITLES, filterWebJobs, formatWebJobDescription } from "@/lib/web-jobs";
 import { matchSkills } from "@/lib/tech";
+import { maxSalary, salaryMeetsTarget } from "@/lib/salary";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -37,16 +38,26 @@ export default async function JobsPage({
   const jobs = filterWebJobs(q, role, workplace, minSalary);
   const profile = await prisma.profile.findUnique({
     where: { userId: user.id },
-    select: { skills: true },
+    select: { skills: true, targetSalary: true },
   });
   const skills = profile?.skills ?? [];
+  const targetSalary = profile?.targetSalary ?? 0;
   const ranked = jobs
     .map((job) => ({
       job,
       match: matchSkills(skills, formatWebJobDescription(job)),
+      meetsTarget: targetSalary > 0 ? salaryMeetsTarget(job.salaryNotes, targetSalary) : null,
     }))
     .filter((item) => !minMatch || (skills.length > 0 && item.match.score >= minMatch))
-    .sort((a, b) => (skills.length ? b.match.score - a.match.score : 0));
+    .sort((a, b) => {
+      if (skills.length && b.match.score !== a.match.score) return b.match.score - a.match.score;
+      if (targetSalary > 0) {
+        const meetDiff = Number(b.meetsTarget) - Number(a.meetsTarget);
+        if (meetDiff) return meetDiff;
+        return (maxSalary(b.job.salaryNotes) ?? 0) - (maxSalary(a.job.salaryNotes) ?? 0);
+      }
+      return 0;
+    });
   const filtered = Boolean(q || role || workplace || minSalary || minMatch);
 
   const saved = await prisma.application.findMany({
@@ -150,9 +161,20 @@ export default async function JobsPage({
         </p>
       ) : (
         <p className="mb-4 text-sm text-muted-foreground">
-          Ranked by how closely each role matches your profile skills.
+          {targetSalary > 0
+            ? `Ranked by how closely each role matches your profile skills, then by whether the salary meets your £${targetSalary.toLocaleString("en-GB")} target.`
+            : "Ranked by how closely each role matches your profile skills."}
         </p>
       )}
+      {targetSalary === 0 ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Add a target salary on{" "}
+          <Link href="/profile" className="underline">
+            Profile
+          </Link>{" "}
+          to rank roles that meet it.
+        </p>
+      ) : null}
 
       {minMatch > 0 && skills.length === 0 ? (
         <p className="mb-4 text-sm text-muted-foreground">
@@ -169,7 +191,7 @@ export default async function JobsPage({
         />
       ) : (
         <div className="grid gap-4">
-          {ranked.map(({ job, match }) => {
+          {ranked.map(({ job, match, meetsTarget }) => {
             const savedId = savedKeys.get(
               `${job.company.toLowerCase()}::${job.title.toLowerCase()}`,
             );
@@ -192,6 +214,11 @@ export default async function JobsPage({
                       {skills.length > 0 && (
                         <p className="mt-1 text-xs text-muted-foreground">{match.score}% match</p>
                       )}
+                      {meetsTarget != null ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {meetsTarget ? "Meets target salary" : "Below target salary"}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                 </CardHeader>

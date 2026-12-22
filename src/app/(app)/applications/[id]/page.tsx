@@ -22,6 +22,8 @@ import { ApplicationJobRole } from "@/components/application-job-role";
 import { ApplicationCompleteness } from "@/components/application-completeness";
 import { matchSkills } from "@/lib/tech";
 import { APPLICATION_SOURCE_LABELS } from "@/lib/application-source";
+import { draftFollowUpEmail, draftThankYouEmail } from "@/lib/outreach-draft";
+import { OutreachDrafts } from "@/components/outreach-drafts";
 
 export default async function ApplicationDetailPage({
   params,
@@ -48,7 +50,7 @@ export default async function ApplicationDetailPage({
 
   if (!application) notFound();
 
-  const [resumes, templates, contacts, profile] = await Promise.all([
+  const [resumes, templates, contacts, profile, account] = await Promise.all([
     prisma.resumeVersion.findMany({
       where: { userId: user.id },
       orderBy: { updatedAt: "desc" },
@@ -68,10 +70,20 @@ export default async function ApplicationDetailPage({
       where: { userId: user.id },
       select: { skills: true },
     }),
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { name: true },
+    }),
   ]);
   const skills = profile?.skills ?? [];
   const match = matchSkills(skills, application.description ?? "");
   const linkedIds = new Set(application.contacts.map((contact) => contact.id));
+  const outreach = {
+    applicantName: account?.name ?? "",
+    title: application.title,
+    company: application.company.name,
+    contactName: application.contacts[0]?.name ?? null,
+  };
 
   const boundUpdate = updateApplication.bind(null, id);
 
@@ -186,6 +198,18 @@ export default async function ApplicationDetailPage({
               appliedAt: toDatetimeLocal(application.appliedAt),
               followUpAt: toDatetimeLocal(application.followUpAt),
             }}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Email drafts</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <OutreachDrafts
+            followUp={draftFollowUpEmail(outreach)}
+            thankYou={draftThankYouEmail(outreach)}
           />
         </CardContent>
       </Card>

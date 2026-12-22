@@ -46,6 +46,8 @@ export async function createGoal(formData: FormData) {
 
   revalidatePath("/goals");
   revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/review");
   return { success: true };
 }
 
@@ -57,6 +59,8 @@ export async function deleteGoal(id: string) {
   await prisma.goal.delete({ where: { id } });
   revalidatePath("/goals");
   revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/review");
   return { success: true };
 }
 
@@ -80,4 +84,6 @@ export async function updateCustomGoalProgress(id: string, manualCount: number) 
 
   revalidatePath("/goals");
   revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/review");
 }

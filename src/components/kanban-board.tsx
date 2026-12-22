@@ -2,9 +2,10 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import type { ApplicationStatus, Workplace } from "@prisma/client";
+import type { ApplicationSource, ApplicationStatus, Workplace } from "@prisma/client";
 import { updateApplicationStatus } from "@/app/actions/applications";
 import { applicationRoleSummary } from "@/lib/application-role";
+import { APPLICATION_SOURCE_LABELS } from "@/lib/application-source";
 import {
   APPLICATION_STATUSES,
   APPLICATION_STATUS_LABELS,
@@ -23,6 +24,7 @@ export type KanbanApplication = {
   salaryNotes: string | null;
   workplace: Workplace | null;
   description: string | null;
+  source?: ApplicationSource | null;
   matchScore?: number | null;
   company: { name: string };
 };
@@ -149,6 +151,11 @@ export function KanbanBoard({
                     )}
                     {app.matchScore != null ? (
                       <p className="mt-1 text-xs text-muted-foreground">{app.matchScore}% match</p>
+                    ) : null}
+                    {app.source ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {APPLICATION_SOURCE_LABELS[app.source]}
+                      </p>
                     ) : null}
                     <label className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                       Move to

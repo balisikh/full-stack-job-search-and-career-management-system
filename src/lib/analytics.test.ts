@@ -4,6 +4,7 @@ import {
   funnel,
   highestStageReached,
   rates,
+  sourceBreakdown,
   weeklyApplied,
   type AnalyticsApplication,
 } from "./analytics";
@@ -66,6 +67,19 @@ describe("analytics", () => {
   it("buckets submissions by week", () => {
     const weeks = weeklyApplied(apps, day(9), 2);
     expect(weeks.map((w) => w.count)).toEqual([2, 0]);
+  });
+
+  it("groups interview and offer rates by source", () => {
+    const breakdown = sourceBreakdown([
+      { ...interviewing, source: "COMPANY_SITE" },
+      { ...rejectedAfterApplying, source: "LINKEDIN" },
+      { ...saved, source: null },
+    ]);
+    expect(breakdown.map((row) => [row.label, row.interviewed, row.offered])).toEqual([
+      ["Company site", 1, 0],
+      ["LinkedIn", 0, 0],
+      ["Not set", 0, 0],
+    ]);
   });
 
   it("averages days spent in each stage", () => {

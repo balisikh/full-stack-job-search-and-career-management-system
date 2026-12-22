@@ -1,10 +1,12 @@
-import type { ApplicationStatus } from "@prisma/client";
+import type { ApplicationSource, ApplicationStatus } from "@prisma/client";
 import { startOfWeek, subWeeks } from "date-fns";
+import { APPLICATION_SOURCE_LABELS, APPLICATION_SOURCES } from "@/lib/application-source";
 
 export type AnalyticsApplication = {
   status: ApplicationStatus;
   createdAt: Date;
   appliedAt: Date | null;
+  source?: ApplicationSource | null;
   statusChanges: {
     fromStatus: ApplicationStatus | null;
     toStatus: ApplicationStatus;
@@ -79,6 +81,33 @@ export function weeklyApplied(apps: AnalyticsApplication[], now: Date, weeks = 1
     if (bucket) bucket.count += 1;
   }
   return buckets;
+}
+
+export function sourceBreakdown(apps: AnalyticsApplication[]) {
+  const groups = new Map<string, AnalyticsApplication[]>();
+  for (const app of apps) {
+    const key = app.source ?? "NOT_SET";
+    groups.set(key, [...(groups.get(key) ?? []), app]);
+  }
+
+  return [...groups.entries()]
+    .map(([source, grouped]) => {
+      const summary = rates(grouped);
+      return {
+        source,
+        label:
+          source === "NOT_SET" || !APPLICATION_SOURCES.includes(source as (typeof APPLICATION_SOURCES)[number])
+            ? "Not set"
+            : APPLICATION_SOURCE_LABELS[source as (typeof APPLICATION_SOURCES)[number]],
+        total: grouped.length,
+        applied: summary.applied,
+        interviewed: summary.interviewed,
+        offered: summary.offered,
+        interviewRate: summary.interviewRate,
+        offerRate: summary.offerRate,
+      };
+    })
+    .sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
 }
 
 export function averageDaysInStage(apps: AnalyticsApplication[]) {

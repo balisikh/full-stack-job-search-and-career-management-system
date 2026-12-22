@@ -18,6 +18,7 @@ const profileSchema = z.object({
   sponsorship: z.enum(["NOT_REQUIRED", "REQUIRED", "OFFERED", "UNKNOWN"]).optional().or(z.literal("")),
   rightToWork: z.enum(["true", "false"]).optional().or(z.literal("")),
   commute: z.string().optional(),
+  targetSalary: z.string().optional(),
 });
 
 function splitList(value?: string) {
@@ -43,9 +44,20 @@ export async function updateProfile(formData: FormData) {
     sponsorship: formData.get("sponsorship") || "",
     rightToWork: formData.get("rightToWork") || "",
     commute: formData.get("commute") || undefined,
+    targetSalary: formData.get("targetSalary")?.toString() || undefined,
   });
   if (!parsed.success) {
     return { error: "Check the LinkedIn, GitHub, and website URLs." };
+  }
+
+  const targetSalaryValue = parsed.data.targetSalary?.trim()
+    ? Number(parsed.data.targetSalary)
+    : null;
+  if (
+    targetSalaryValue != null &&
+    (!Number.isFinite(targetSalaryValue) || targetSalaryValue < 0 || targetSalaryValue > 1_000_000)
+  ) {
+    return { error: "Enter a target salary in pounds, or leave it blank." };
   }
 
   const profileData = {
@@ -64,6 +76,7 @@ export async function updateProfile(formData: FormData) {
     rightToWork:
       parsed.data.rightToWork === "true" ? true : parsed.data.rightToWork === "false" ? false : null,
     commute: parsed.data.commute?.trim() || null,
+    targetSalary: targetSalaryValue && targetSalaryValue > 0 ? Math.round(targetSalaryValue) : null,
   };
 
   await prisma.profile.upsert({
@@ -78,6 +91,7 @@ export async function updateProfile(formData: FormData) {
   revalidatePath("/profile");
   revalidatePath("/jobs");
   revalidatePath("/applications/new");
+  revalidatePath("/analytics");
   return { success: true };
 }
 

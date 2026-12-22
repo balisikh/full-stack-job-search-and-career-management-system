@@ -34,6 +34,11 @@ import { selectClass } from "@/lib/form-styles";
 import { CsvImportForm } from "@/components/csv-import-form";
 import { applicationRoleSummary, parseApplicationRoleDetails } from "@/lib/application-role";
 import { extractTech, matchSkills } from "@/lib/tech";
+import {
+  APPLICATION_SOURCE_LABELS,
+  APPLICATION_SOURCES,
+  type ApplicationSource,
+} from "@/lib/application-source";
 
 export default async function ApplicationsPage({
   searchParams,
@@ -54,6 +59,9 @@ export default async function ApplicationsPage({
     ? params.appliedTo
     : "";
   const skill = typeof params.skill === "string" ? params.skill.trim() : "";
+  const source = APPLICATION_SOURCES.find((value) => value === params.source) as
+    | ApplicationSource
+    | undefined;
   const showClosed = params.archived === "1" || Boolean(status && CLOSED_PIPELINE_STATUSES.includes(status));
   const filtered = Boolean(
     q ||
@@ -65,6 +73,7 @@ export default async function ApplicationsPage({
       appliedFrom ||
       appliedTo ||
       skill ||
+      source ||
       params.archived === "1",
   );
 
@@ -77,6 +86,7 @@ export default async function ApplicationsPage({
         ...(companyId && { companyId }),
         ...(workplace && { workplace }),
         ...(employmentType && { employmentType }),
+        ...(source && { source }),
         ...((appliedFrom || appliedTo) && {
           appliedAt: {
             ...(appliedFrom ? { gte: startOfLondonDay(appliedFrom) } : {}),
@@ -244,6 +254,22 @@ export default async function ApplicationsPage({
           />
         </div>
         <div className="space-y-1.5">
+          <Label htmlFor="source">Source</Label>
+          <select
+            id="source"
+            name="source"
+            defaultValue={source ?? ""}
+            className={`${selectClass} w-auto`}
+          >
+            <option value="">All sources</option>
+            {APPLICATION_SOURCES.map((value) => (
+              <option key={value} value={value}>
+                {APPLICATION_SOURCE_LABELS[value]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5">
           <Label htmlFor="skill">Skill</Label>
           <select id="skill" name="skill" defaultValue={skill} className={`${selectClass} w-auto`}>
             <option value="">All skills</option>
@@ -335,6 +361,7 @@ export default async function ApplicationsPage({
                   <TableHead>About the role</TableHead>
                   <TableHead>Match</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Source</TableHead>
                   <TableHead>Applied</TableHead>
                   <TableHead>Updated</TableHead>
                 </TableRow>
@@ -369,6 +396,9 @@ export default async function ApplicationsPage({
                       >
                         {APPLICATION_STATUS_LABELS[app.status]}
                       </span>
+                    </TableCell>
+                    <TableCell>
+                      {app.source ? APPLICATION_SOURCE_LABELS[app.source] : "—"}
                     </TableCell>
                     <TableCell>{app.appliedAt ? formatUkDate(app.appliedAt) : "—"}</TableCell>
                     <TableCell>{formatUkDate(app.updatedAt)}</TableCell>

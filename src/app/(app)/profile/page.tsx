@@ -57,6 +57,7 @@ export default async function ProfilePage() {
               rightToWork:
                 profile?.rightToWork == null ? "" : profile.rightToWork ? "true" : "false",
               commute: profile?.commute ?? "",
+              targetSalary: profile?.targetSalary ? String(profile.targetSalary) : "",
             }}
           />
         </CardContent>

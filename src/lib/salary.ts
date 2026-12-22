@@ -14,3 +14,12 @@ export function salaryOverlapsMinimum(text: string | null | undefined, minimum: 
   if (values.length === 0) return false;
   return Math.max(...values) >= minimum;
 }
+
+export function maxSalary(text: string | null | undefined): number | null {
+  const values = parseSalaryValues(text);
+  return values.length ? Math.max(...values) : null;
+}
+
+export function salaryMeetsTarget(text: string | null | undefined, target: number): boolean {
+  return salaryOverlapsMinimum(text, target);
+}

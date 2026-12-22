@@ -152,6 +152,7 @@ model Profile {
   sponsorship  Sponsorship?
   rightToWork  Boolean?
   commute      String?
+  targetSalary Int?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

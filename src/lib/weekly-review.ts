@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { computeGoalProgress, GOAL_TYPE_LABELS } from "@/lib/goals";
 import { addDaysToKey, londonDateKey, startOfLondonWeek } from "@/lib/london";
 
 const QUIET_DAYS = 14;
@@ -21,7 +22,7 @@ export async function buildWeeklyReview(userId: string, now = new Date()) {
   const thisWeekEnd = addDaysToKey(thisWeekStart, 6);
   const quietBefore = new Date(now.getTime() - QUIET_DAYS * 24 * 60 * 60 * 1000);
 
-  const [applications, interviews] = await Promise.all([
+  const [applications, interviews, goals] = await Promise.all([
     prisma.application.findMany({
       where: { userId },
       include: { company: true },
@@ -30,7 +31,25 @@ export async function buildWeeklyReview(userId: string, now = new Date()) {
       where: { application: { userId } },
       include: { application: { include: { company: true } } },
     }),
+    prisma.goal.findMany({
+      where: {
+        userId,
+        periodStart: { lte: now },
+        periodEnd: { gte: now },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
+  const goalProgress = await Promise.all(
+    goals.map(async (goal) => ({
+      id: goal.id,
+      label: goal.type === "CUSTOM" ? goal.customLabel || "Custom" : GOAL_TYPE_LABELS[goal.type],
+      progress: await computeGoalProgress(userId, goal),
+      targetCount: goal.targetCount,
+      periodStart: goal.periodStart,
+      periodEnd: goal.periodEnd,
+    })),
+  );
 
   const summarise = (range: { startKey: string; endKey: string }) => ({
     applied: applications.filter((app) => inKeyRange(app.appliedAt, range.startKey, range.endKey)),
@@ -48,6 +67,7 @@ export async function buildWeeklyReview(userId: string, now = new Date()) {
       ...keyRange(thisWeekStart, thisWeekEnd),
       ...summarise(keyRange(thisWeekStart, thisWeekEnd)),
     },
+    goals: goalProgress,
     offersWaiting: applications.filter((app) => app.status === "OFFER"),
     quiet: applications.filter(
       (app) =>

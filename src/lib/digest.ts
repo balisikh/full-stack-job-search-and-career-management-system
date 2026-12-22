@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { ACTIVE_PIPELINE_STATUSES } from "@/lib/constants";
 import { formatUkDateTime } from "@/lib/format";
+import { interviewNeedsDebrief } from "@/lib/interview-debrief";
 import { londonDateKey } from "@/lib/london";
 
 export type DigestItem = {
@@ -13,7 +14,7 @@ export async function buildDailyDigest(userId: string, now = new Date()) {
   const todayKey = londonDateKey(now);
   const in48Hours = new Date(now.getTime() + 48 * 60 * 60 * 1000);
 
-  const [followUps, interviews, reminders, offers, contacts] = await Promise.all([
+  const [followUps, interviews, pastInterviews, reminders, offers, contacts] = await Promise.all([
     prisma.application.findMany({
       where: {
         userId,
@@ -26,6 +27,13 @@ export async function buildDailyDigest(userId: string, now = new Date()) {
       where: {
         application: { userId },
         scheduledAt: { gte: now, lte: in48Hours },
+      },
+      include: { application: { include: { company: true } } },
+    }),
+    prisma.interview.findMany({
+      where: {
+        application: { userId },
+        scheduledAt: { lt: now },
       },
       include: { application: { include: { company: true } } },
     }),
@@ -66,6 +74,17 @@ export async function buildDailyDigest(userId: string, now = new Date()) {
       label: `${interview.application.title} · ${interview.application.company.name}`,
       when: interview.scheduledAt,
     })),
+    ...pastInterviews.flatMap((interview) =>
+      interviewNeedsDebrief(interview, now)
+        ? [
+            {
+              kind: "Debrief",
+              label: `${interview.application.title} · ${interview.application.company.name}`,
+              when: interview.scheduledAt,
+            },
+          ]
+        : [],
+    ),
     ...offers.flatMap((app) =>
       due(app.offerDeadline)
         ? [
