@@ -21,6 +21,7 @@ import { ApplicationContacts } from "@/components/application-contacts";
 import { ApplicationJobRole } from "@/components/application-job-role";
 import { ApplicationCompleteness } from "@/components/application-completeness";
 import { matchSkills } from "@/lib/tech";
+import { APPLICATION_SOURCE_LABELS } from "@/lib/application-source";
 
 export default async function ApplicationDetailPage({
   params,
@@ -104,6 +105,9 @@ export default async function ApplicationDetailPage({
 
       <div className="flex flex-wrap items-end gap-3">
         <Badge>{APPLICATION_STATUS_LABELS[application.status]}</Badge>
+        {application.source && (
+          <Badge variant="outline">{APPLICATION_SOURCE_LABELS[application.source]}</Badge>
+        )}
         <StatusForm
           applicationId={application.id}
           status={application.status}
@@ -163,6 +167,7 @@ export default async function ApplicationDetailPage({
               companyName: application.company.name,
               description: application.description ?? "",
               jobUrl: application.jobUrl ?? "",
+              source: application.source ?? "",
               location: application.location ?? "",
               salaryNotes: application.salaryNotes ?? "",
               employmentType: application.employmentType ?? "",

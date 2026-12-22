@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/authz";
 const SNOOZE_DAYS = new Set([1, 3, 7]);
 
 function revalidateTodayPaths() {
+  revalidatePath("/", "layout");
   revalidatePath("/today");
   revalidatePath("/dashboard");
   revalidatePath("/calendar");
@@ -31,6 +32,21 @@ export async function snoozeApplicationFollowUp(id: string, days: number): Promi
   await prisma.application.update({
     where: { id },
     data: { followUpAt: snoozeDate(days) },
+  });
+  revalidateTodayPaths();
+  revalidatePath(`/applications/${id}`);
+}
+
+export async function completeApplicationFollowUp(id: string): Promise<void> {
+  const user = await requireUser();
+  const application = await prisma.application.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!application) return;
+
+  await prisma.application.update({
+    where: { id },
+    data: { followUpAt: null },
   });
   revalidateTodayPaths();
   revalidatePath(`/applications/${id}`);

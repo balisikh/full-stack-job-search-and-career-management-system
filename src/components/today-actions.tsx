@@ -1,5 +1,9 @@
 import { toggleReminderDone } from "@/app/actions/reminders";
-import { snoozeApplicationFollowUp, snoozeContactFollowUp } from "@/app/actions/today";
+import {
+  completeApplicationFollowUp,
+  snoozeApplicationFollowUp,
+  snoozeContactFollowUp,
+} from "@/app/actions/today";
 import { Button } from "@/components/ui/button";
 
 const SNOOZE_OPTIONS = [
@@ -29,6 +33,13 @@ export function SnoozeFollowUpButtons({
 
   return (
     <div className="mt-2 flex flex-wrap gap-2">
+      {kind === "application" && (
+        <form action={completeApplicationFollowUp.bind(null, id)}>
+          <Button type="submit" size="sm">
+            Mark done
+          </Button>
+        </form>
+      )}
       {SNOOZE_OPTIONS.map((option) => (
         <form key={option.days} action={action.bind(null, id, option.days)}>
           <Button type="submit" variant="outline" size="sm">

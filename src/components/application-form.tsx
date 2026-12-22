@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import type { EmploymentType, Sponsorship, Workplace } from "@prisma/client";
+import {
+  APPLICATION_SOURCE_LABELS,
+  APPLICATION_SOURCES,
+  type ApplicationSource,
+} from "@/lib/application-source";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +39,7 @@ type ApplicationFormProps = {
     companyName?: string;
     description?: string;
     jobUrl?: string;
+    source?: ApplicationSource | "";
     location?: string;
     salaryNotes?: string;
     employmentType?: EmploymentType | "";
@@ -198,6 +204,22 @@ export function ApplicationForm({
             onChange={(e) => setJobUrl(e.target.value)}
           />
         </FormRow>
+        <div className="space-y-2">
+          <Label htmlFor="source">Where you found it</Label>
+          <select
+            id="source"
+            name="source"
+            defaultValue={defaults?.source ?? ""}
+            className={selectClass}
+          >
+            <option value="">Not set</option>
+            {APPLICATION_SOURCES.map((source) => (
+              <option key={source} value={source}>
+                {APPLICATION_SOURCE_LABELS[source]}
+              </option>
+            ))}
+          </select>
+        </div>
         <FormRow label="Salary notes" id="salaryNotes">
           <Input
             id="salaryNotes"

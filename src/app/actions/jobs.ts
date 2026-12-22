@@ -59,6 +59,7 @@ export async function saveWebJob(slug: string) {
       title: job.title,
       description: formatWebJobDescription(job),
       jobUrl: job.applyUrl || null,
+      source: "COMPANY_SITE",
       location: job.location,
       salaryNotes: job.salaryNotes,
       employmentType: job.employmentType,

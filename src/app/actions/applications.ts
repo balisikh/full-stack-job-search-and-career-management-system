@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import type { ApplicationStatus } from "@prisma/client";
+import type { ApplicationSource, ApplicationStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { findOrCreateCompany } from "@/lib/companies";
 import { findDuplicateApplication } from "@/lib/duplicates";
 import { applyProfileDefaults } from "@/lib/profile-defaults";
+import { APPLICATION_SOURCES, inferApplicationSource } from "@/lib/application-source";
+import { followUpAfterApplying } from "@/lib/follow-up";
 import {
   formatApplicationRoleDescription,
   splitRoleLines,
@@ -26,6 +28,7 @@ const applicationSchema = z.object({
   companyName: z.string().min(1).max(200),
   description: z.string().optional(),
   jobUrl: z.string().url().optional().or(z.literal("")),
+  source: z.enum(["COMPANY_SITE", "LINKEDIN", "REFERRAL", "OTHER"]).optional().or(z.literal("")),
   location: z.string().optional(),
   salaryNotes: z.string().optional(),
   employmentType: z.enum(["PERMANENT", "CONTRACT", "TEMPORARY", "INTERNSHIP"]).optional().or(z.literal("")),
@@ -56,6 +59,7 @@ function readApplicationForm(formData: FormData) {
     companyName: formData.get("companyName"),
     description: formData.get("description") || undefined,
     jobUrl: formData.get("jobUrl") || "",
+    source: formData.get("source") || "",
     location: formData.get("location") || undefined,
     salaryNotes: formData.get("salaryNotes") || undefined,
     employmentType: formData.get("employmentType") || "",
@@ -96,6 +100,10 @@ function applicationDetails(data: z.infer<typeof applicationSchema>) {
       data.description?.trim() ||
       null,
     jobUrl: data.jobUrl || null,
+    source:
+      data.source && APPLICATION_SOURCES.includes(data.source as ApplicationSource)
+        ? (data.source as ApplicationSource)
+        : inferApplicationSource(data.jobUrl),
     location: data.location?.trim() || null,
     salaryNotes: data.salaryNotes?.trim() || null,
     employmentType:
@@ -239,6 +247,8 @@ export async function updateApplicationStatus(
 
   const appliedAt =
     status !== "SAVED" && !existing.appliedAt ? new Date() : existing.appliedAt;
+  const followUpAt =
+    status === "APPLIED" && !existing.followUpAt ? followUpAfterApplying() : existing.followUpAt;
   const nextReason =
     status === "REJECTED"
       ? rejectionReason?.trim() || existing.rejectionReason
@@ -249,7 +259,7 @@ export async function updateApplicationStatus(
   await prisma.$transaction([
     prisma.application.update({
       where: { id },
-      data: { status, appliedAt, rejectionReason: nextReason },
+      data: { status, appliedAt, followUpAt, rejectionReason: nextReason },
     }),
     prisma.statusChange.create({
       data: {

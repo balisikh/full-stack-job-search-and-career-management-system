@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { PREP_PROMPTS } from "@/lib/prep";
+import { fillEmptyPrepNotes } from "@/lib/prep-fill";
 
 export async function savePrepNotes(applicationId: string, formData: FormData) {
   const user = await requireUser();
@@ -38,4 +39,11 @@ export async function savePrepNotes(applicationId: string, formData: FormData) {
   revalidatePath(`/applications/${applicationId}`);
   revalidatePath(`/applications/${applicationId}/prep`);
   return { success: true };
+}
+
+export async function fillPrepFromPosting(applicationId: string): Promise<void> {
+  const user = await requireUser();
+  await fillEmptyPrepNotes(user.id, applicationId);
+  revalidatePath(`/applications/${applicationId}`);
+  revalidatePath(`/applications/${applicationId}/prep`);
 }

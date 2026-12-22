@@ -10,6 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DocumentList } from "@/components/document-list";
+import { fillPrepFromPosting } from "@/app/actions/prep";
+import { fillEmptyPrepNotes } from "@/lib/prep-fill";
+import { Button } from "@/components/ui/button";
 
 export default async function InterviewPrepPage({
   params,
@@ -39,6 +42,12 @@ export default async function InterviewPrepPage({
     select: { skills: true },
   });
   const match = matchSkills(profile?.skills ?? [], application.description ?? "");
+  if (application.prepNotes.length === 0 && application.description?.trim()) {
+    await fillEmptyPrepNotes(user.id, application.id);
+    application.prepNotes = await prisma.prepNote.findMany({
+      where: { applicationId: application.id, userId: user.id },
+    });
+  }
   const answers = Object.fromEntries(application.prepNotes.map((note) => [note.promptKey, note.body]));
 
   return (
@@ -151,7 +160,12 @@ export default async function InterviewPrepPage({
         <CardHeader>
           <CardTitle className="text-base">STAR prompts</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <form action={fillPrepFromPosting.bind(null, application.id)}>
+            <Button type="submit" variant="outline" size="sm">
+              Fill empty notes from the posting
+            </Button>
+          </form>
           <PrepForm applicationId={application.id} answers={answers} />
         </CardContent>
       </Card>

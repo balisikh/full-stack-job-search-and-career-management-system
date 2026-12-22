@@ -7,6 +7,7 @@ import {
   SPONSORSHIP_LABELS,
   WORKPLACE_LABELS,
 } from "@/lib/constants";
+import { APPLICATION_SOURCE_LABELS } from "@/lib/application-source";
 
 export async function GET() {
   const user = await requireUser();
@@ -34,6 +35,7 @@ export async function GET() {
       "Offer notes",
       "Follow-up",
       "Applied",
+      "Source",
       "Job URL",
       "Resume",
       "Updated",
@@ -55,6 +57,7 @@ export async function GET() {
       app.offerNotes,
       app.followUpAt?.toISOString() ?? "",
       app.appliedAt?.toISOString() ?? "",
+      app.source ? APPLICATION_SOURCE_LABELS[app.source] : "",
       app.jobUrl,
       app.resumeVersion?.name ?? "",
       app.updatedAt.toISOString(),

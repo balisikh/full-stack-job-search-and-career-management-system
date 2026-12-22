@@ -2,13 +2,15 @@ import Link from "next/link";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { ACTIVE_PIPELINE_STATUSES, APPLICATION_STATUS_LABELS } from "@/lib/constants";
-import { formatUkDateTime } from "@/lib/format";
+import { formatUkDate, formatUkDateTime } from "@/lib/format";
 import { interviewNeedsDebrief } from "@/lib/interview-debrief";
 import { londonDateKey, londonWeekday } from "@/lib/london";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MarkReminderDoneButton, SnoozeFollowUpButtons } from "@/components/today-actions";
+import { computeGoalProgress, GOAL_TYPE_LABELS } from "@/lib/goals";
+import { Badge } from "@/components/ui/badge";
 
 const QUIET_DAYS = 14;
 const QUIET_STATUSES = ["APPLIED", "SCREENING", "INTERVIEWING"] as const;
@@ -20,7 +22,7 @@ export default async function TodayPage() {
   const quietBefore = new Date(now.getTime() - QUIET_DAYS * 24 * 60 * 60 * 1000);
   const todayKey = londonDateKey(now);
 
-  const [followUps, interviews, pastInterviews, reminders, quiet, offers, contacts] = await Promise.all([
+  const [followUps, interviews, pastInterviews, reminders, quiet, offers, contacts, goals] = await Promise.all([
     prisma.application.findMany({
       where: {
         userId: user.id,
@@ -74,7 +76,21 @@ export default async function TodayPage() {
       include: { company: true },
       orderBy: { nextFollowUpAt: "asc" },
     }),
+    prisma.goal.findMany({
+      where: {
+        userId: user.id,
+        periodStart: { lte: now },
+        periodEnd: { gte: now },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
+  const goalProgress = await Promise.all(
+    goals.map(async (goal) => ({
+      goal,
+      progress: await computeGoalProgress(user.id, goal),
+    })),
+  );
 
   const overdueFollowUps = followUps.filter((app) => app.followUpAt && app.followUpAt < now);
   const debriefs = pastInterviews.filter((interview) => interviewNeedsDebrief(interview, now));
@@ -117,6 +133,38 @@ export default async function TodayPage() {
           for last week&apos;s applications, interviews, offers, and quiet roles.
         </p>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">This week&apos;s goals</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {goalProgress.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No goal is set for this week.{" "}
+              <Link href="/goals" className="underline">
+                Set a goal
+              </Link>
+            </p>
+          ) : (
+            goalProgress.map(({ goal, progress }) => (
+              <div key={goal.id} className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium">
+                    {goal.type === "CUSTOM" ? goal.customLabel : GOAL_TYPE_LABELS[goal.type]}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {formatUkDate(goal.periodStart)} – {formatUkDate(goal.periodEnd)}
+                  </p>
+                </div>
+                <Badge variant="outline">
+                  {progress} / {goal.targetCount}
+                </Badge>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
 
       {empty ? (
         <EmptyState
