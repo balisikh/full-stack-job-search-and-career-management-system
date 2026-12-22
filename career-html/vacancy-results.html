@@ -1,0 +1,30 @@
+<?php if (!$vacancies): ?>
+    <p class="muted">No vacancies yet.</p>
+<?php else: ?>
+    <div class="stack">
+        <?php foreach ($vacancies as $vacancy): ?>
+            <article class="card-panel">
+                <div class="page-head compact">
+                    <div>
+                        <h2><a href="vacancy.php?id=<?= (int) $vacancy['id'] ?>"><?= e($vacancy['title']) ?></a></h2>
+                        <p class="mb-1"><?= e($vacancy['company_name']) ?><?= $vacancy['location'] ? ' · ' . e($vacancy['location']) : '' ?></p>
+                        <p class="muted mb-0"><?= e(money($vacancy['salary_min'], $vacancy['salary_currency'])) ?> – <?= e(money($vacancy['salary_max'], $vacancy['salary_currency'])) ?></p>
+                    </div>
+                    <?php if ($vacancy['application_id']): ?>
+                        <a class="btn btn-outline btn-sm" href="application.php?id=<?= (int) $vacancy['application_id'] ?>">Open application</a>
+                    <?php else: ?>
+                        <form method="post" action="applications.php">
+                            <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                            <input type="hidden" name="action" value="start">
+                            <input type="hidden" name="vacancy_id" value="<?= (int) $vacancy['id'] ?>">
+                            <button class="btn btn-dark btn-sm" type="submit">Start application</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+                <?php if ($vacancy['description']): ?>
+                    <p class="mt-3 mb-0"><?= nl2br(e($vacancy['description'])) ?></p>
+                <?php endif; ?>
+            </article>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>

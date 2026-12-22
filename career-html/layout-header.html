@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= e($title) ?> · Job Search &amp; Career Management</title>
+    <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<nav class="app-nav" aria-label="Main">
+    <div class="container nav-bar">
+        <a class="navbar-brand" href="index.php">
+            <img src="assets/img/logo.svg" width="36" height="36" alt="">
+            <span class="brand-text">
+                <strong>Job Search</strong>
+                <small>United Kingdom</small>
+            </span>
+        </a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-controls="nav" aria-expanded="false">Menu</button>
+        <div class="nav-panel" id="nav">
+            <ul class="nav-list">
+                <?php foreach ($navItems as $key => [$href, $label]): ?>
+                    <li>
+                        <a class="nav-link <?= $active === $key ? 'active' : '' ?>" href="<?= e($href) ?>" <?= $active === $key ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ($user): ?>
+                <div class="nav-user">
+                    <span class="user-chip"><?= e($user['name']) ?></span>
+                    <a class="sign-out" href="logout.php">Sign out</a>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</nav>
+<main class="container page" id="content">
+    <?php foreach ($flashes as $flash): ?>
+        <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
+    <?php endforeach; ?>

@@ -1,0 +1,12 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Schedule</p>
+        <h1>Calendar</h1>
+    </div>
+</div>
+<p class="mb-3">
+    <a href="calendar.php">Month view</a>
+    ·
+    <a href="calendar.php?week=<?= e(date('Y-m-d', strtotime('monday this week'))) ?>">This week</a>
+</p>
+<div id="calendar"><?= $calendarHtml ?></div>

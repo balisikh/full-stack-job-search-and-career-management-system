@@ -33,25 +33,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 ob_start();
-?>
-<h1 class="h3">Create account</h1>
-<p class="text-secondary">Each account keeps its applications, contacts, and documents private.</p>
-<?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
-<form method="post" class="vstack gap-3">
-    <div>
-        <label class="form-label" for="name">Name</label>
-        <input class="form-control" id="name" name="name" required>
-    </div>
-    <div>
-        <label class="form-label" for="email">Email</label>
-        <input class="form-control" id="email" name="email" type="email" required>
-    </div>
-    <div>
-        <label class="form-label" for="password">Password</label>
-        <input class="form-control" id="password" name="password" type="password" minlength="8" required>
-    </div>
-    <button class="btn btn-dark" type="submit">Register</button>
-</form>
-<p class="mt-3 mb-0">Already registered? <a href="login.php">Sign in</a></p>
-<?php
+render_view('register-form', ['error' => $error]);
 render_auth_page('Register', ob_get_clean());

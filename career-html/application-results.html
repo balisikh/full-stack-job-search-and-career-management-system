@@ -1,0 +1,58 @@
+<div class="tab-content">
+    <div class="tab-pane is-active" id="kanban-pane">
+        <div class="kanban">
+            <?php foreach (stages() as $key => $label): ?>
+                <?php $column = array_values(array_filter($applications, fn ($app) => $app['stage'] === $key)); ?>
+                <section class="kanban-col" data-stage="<?= e($key) ?>">
+                    <header>
+                        <h2><?= e($label) ?></h2>
+                        <span><?= count($column) ?></span>
+                    </header>
+                    <div class="kanban-drop">
+                        <?php foreach ($column as $app): ?>
+                            <article class="kanban-card" draggable="true" data-id="<?= (int) $app['id'] ?>">
+                                <a href="application.php?id=<?= (int) $app['id'] ?>"><?= e($app['title']) ?></a>
+                                <p><?= e($app['company_name']) ?></p>
+                                <p class="meta">
+                                    <?= e(money($app['salary_offered'] ?: $app['salary_expected'], $app['salary_currency'])) ?>
+                                    <?php if ($app['next_interview']): ?> · Interview <?= e(fmt_dt($app['next_interview'])) ?><?php endif; ?>
+                                    <?php if ($app['follow_up_at']): ?> · Follow up <?= e(fmt_dt($app['follow_up_at'])) ?><?php endif; ?>
+                                    <?php if ($app['assessment_deadline']): ?> · Assessment <?= e(fmt_dt($app['assessment_deadline'])) ?><?php endif; ?>
+                                </p>
+                            </article>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <div class="tab-pane" id="list-pane">
+        <div class="table-responsive card-panel">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Role</th>
+                    <th>Company</th>
+                    <th>Stage</th>
+                    <th>Salary</th>
+                    <th>Next date</th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php if (!$applications): ?>
+                    <tr><td colspan="5" class="muted">No applications match this search.</td></tr>
+                <?php endif; ?>
+                <?php foreach ($applications as $app): ?>
+                    <tr>
+                        <td><a href="application.php?id=<?= (int) $app['id'] ?>"><?= e($app['title']) ?></a></td>
+                        <td><?= e($app['company_name']) ?></td>
+                        <td><span class="badge <?= stage_class($app['stage']) ?>"><?= e(stages()[$app['stage']]) ?></span></td>
+                        <td><?= e(money($app['salary_offered'] ?: $app['salary_expected'], $app['salary_currency'])) ?></td>
+                        <td><?= e(fmt_dt($app['next_interview'] ?: $app['follow_up_at'] ?: $app['assessment_deadline'])) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

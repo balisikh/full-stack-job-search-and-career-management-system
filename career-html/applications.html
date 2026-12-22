@@ -1,0 +1,77 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Pipeline</p>
+        <h1>Applications</h1>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn-outline" href="export.php">Export CSV</a>
+        <button class="btn btn-dark" type="button" data-collapse="#track-job">Track a job</button>
+    </div>
+</div>
+
+<div class="card-panel mb-4 is-collapsed" id="track-job">
+    <form method="post" class="form-grid" data-validate>
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="action" value="quick">
+        <div>
+            <label class="form-label" for="title">Job title</label>
+            <input class="form-control" id="title" name="title" required>
+        </div>
+        <div>
+            <label class="form-label" for="company_name">Company</label>
+            <input class="form-control" id="company_name" name="company_name" required>
+        </div>
+        <div>
+            <label class="form-label" for="stage">Stage</label>
+            <select class="form-select" id="stage" name="stage">
+                <?php foreach (stages() as $key => $label): ?>
+                    <option value="<?= e($key) ?>"><?= e($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="location">Location</label>
+            <input class="form-control" id="location" name="location" placeholder="London">
+        </div>
+        <div>
+            <label class="form-label" for="salary_expected">Expected salary (£)</label>
+            <input class="form-control" id="salary_expected" name="salary_expected" type="number" min="0" step="1">
+        </div>
+        <div>
+            <label class="form-label" for="follow_up_at">Follow-up</label>
+            <input class="form-control" id="follow_up_at" name="follow_up_at" type="datetime-local">
+        </div>
+        <div>
+            <label class="form-label" for="assessment_deadline">Assessment deadline</label>
+            <input class="form-control" id="assessment_deadline" name="assessment_deadline" type="datetime-local">
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-dark" type="submit">Save application</button>
+        </div>
+    </form>
+</div>
+
+<form id="filters" class="filter-row mb-3" method="get" action="applications.php" data-live-filter="#results">
+    <input class="form-control" name="q" value="<?= e($filters['q']) ?>" placeholder="Search role, company, or location">
+    <select class="form-select" name="stage">
+        <option value="">All stages</option>
+        <?php foreach (stages() as $key => $label): ?>
+            <option value="<?= e($key) ?>" <?= $filters['stage'] === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <select class="form-select" name="company_id">
+        <option value="0">All companies</option>
+        <?php foreach ($companies as $company): ?>
+            <option value="<?= (int) $company['id'] ?>" <?= $filters['company_id'] === (int) $company['id'] ? 'selected' : '' ?>><?= e($company['name']) ?></option>
+        <?php endforeach; ?>
+    </select>
+</form>
+
+<div class="tabs" role="tablist">
+    <button class="tab is-active" type="button" data-tab="#kanban-pane">Kanban</button>
+    <button class="tab" type="button" data-tab="#list-pane">List</button>
+</div>
+<div id="results">
+    <?php render_application_results($applications); ?>
+</div>
+<p class="muted mt-3 mb-0">Drag a card to another stage. The move is saved with JavaScript and PHP.</p>

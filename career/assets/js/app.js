@@ -1,142 +1,278 @@
-$(function () {
-  $.ajaxSetup({
-    headers: { "X-CSRF-Token": window.CSRF_TOKEN || "" },
-  });
+(function () {
+  const csrf = window.CSRF_TOKEN || "";
+
+  function headers(extra) {
+    return Object.assign({ "X-CSRF-Token": csrf }, extra || {});
+  }
+
+  async function request(url, options) {
+    const response = await fetch(url, options);
+    const type = response.headers.get("content-type") || "";
+    const payload = type.includes("application/json") ? await response.json() : await response.text();
+    if (!response.ok) {
+      const message = payload && payload.error ? payload.error : "The request failed.";
+      throw new Error(message);
+    }
+    return payload;
+  }
 
   function refreshFilter(form) {
-    const target = $(form).data("live-filter");
-    const activeTab = target === "#results" ? $(".nav-tabs .nav-link.active").attr("data-bs-target") : null;
-    $.get($(form).attr("action"), $(form).serialize() + "&partial=1").done(function (html) {
-      $(target).html(html);
-      if (activeTab) {
-        $(target).find(".tab-pane").removeClass("show active");
-        $(target).find(activeTab).addClass("show active");
-      }
+    const target = document.querySelector(form.dataset.liveFilter);
+    if (!target) {
+      return;
+    }
+
+    const activeTab = target.id === "results"
+      ? document.querySelector(".tab.is-active")?.dataset.tab
+      : null;
+    const params = new URLSearchParams(new FormData(form));
+    params.set("partial", "1");
+
+    request(form.action + "?" + params.toString())
+      .then(function (html) {
+        target.innerHTML = html;
+        if (activeTab) {
+          activateTab(activeTab);
+        }
+      })
+      .catch(function () {
+        target.insertAdjacentHTML("afterbegin", '<p class="field-error">Could not refresh this list.</p>');
+      });
+  }
+
+  function activateTab(selector) {
+    document.querySelectorAll(".tab").forEach(function (tab) {
+      tab.classList.toggle("is-active", tab.dataset.tab === selector);
+    });
+    document.querySelectorAll(".tab-pane").forEach(function (pane) {
+      pane.classList.toggle("is-active", "#" + pane.id === selector);
     });
   }
 
-  $(document).on("submit", "[data-live-filter]", function (event) {
-    event.preventDefault();
-    refreshFilter(this);
+  document.querySelector("[data-nav-toggle]")?.addEventListener("click", function () {
+    const panel = document.getElementById("nav");
+    const open = panel.classList.toggle("is-open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  document.addEventListener("click", function (event) {
+    const collapse = event.target.closest("[data-collapse]");
+    if (collapse) {
+      document.querySelector(collapse.dataset.collapse)?.classList.toggle("is-collapsed");
+    }
+
+    const tab = event.target.closest("[data-tab]");
+    if (tab) {
+      activateTab(tab.dataset.tab);
+    }
+
+    const calendar = event.target.closest("[data-calendar]");
+    if (calendar) {
+      event.preventDefault();
+      const url = new URL(calendar.href);
+      url.searchParams.set("partial", "1");
+      request(url.toString()).then(function (html) {
+        document.getElementById("calendar").innerHTML = html;
+        history.replaceState(null, "", calendar.href);
+      });
+    }
+  });
+
+  document.addEventListener("submit", function (event) {
+    const form = event.target;
+    if (form.matches("[data-live-filter]")) {
+      event.preventDefault();
+      refreshFilter(form);
+    }
+
+    if (form.matches("[data-confirm]") && !window.confirm(form.dataset.confirm)) {
+      event.preventDefault();
+    }
   });
 
   let timer = null;
-  $(document).on("input change", "[data-live-filter] :input", function () {
-    const form = $(this).closest("form")[0];
+  document.addEventListener("input", function (event) {
+    const form = event.target.closest("[data-live-filter]");
+    if (!form) {
+      return;
+    }
     clearTimeout(timer);
     timer = setTimeout(function () {
       refreshFilter(form);
     }, 200);
   });
 
-  $(document).on("dragstart", ".kanban-card", function (event) {
-    event.originalEvent.dataTransfer.setData("text/plain", String($(this).data("id")));
-    event.originalEvent.dataTransfer.effectAllowed = "move";
+  document.addEventListener("change", function (event) {
+    const form = event.target.closest("[data-live-filter]");
+    if (form) {
+      refreshFilter(form);
+    }
+    if (event.target.matches("[data-autosubmit]")) {
+      event.target.form?.submit();
+    }
   });
 
-  $(document).on("dragover", ".kanban-col", function (event) {
+  document.addEventListener("dragstart", function (event) {
+    const card = event.target.closest(".kanban-card");
+    if (!card) {
+      return;
+    }
+    event.dataTransfer.setData("text/plain", String(card.dataset.id));
+    event.dataTransfer.effectAllowed = "move";
+  });
+
+  document.addEventListener("dragover", function (event) {
+    const column = event.target.closest(".kanban-col");
+    if (!column) {
+      return;
+    }
     event.preventDefault();
-    $(this).addClass("drag-over");
+    column.classList.add("drag-over");
   });
 
-  $(document).on("dragleave drop", ".kanban-col", function () {
-    $(this).removeClass("drag-over");
+  document.addEventListener("dragleave", function (event) {
+    event.target.closest(".kanban-col")?.classList.remove("drag-over");
   });
 
-  $(document).on("drop", ".kanban-col", function (event) {
+  document.addEventListener("drop", function (event) {
+    const column = event.target.closest(".kanban-col");
+    if (!column) {
+      return;
+    }
     event.preventDefault();
-    const id = event.originalEvent.dataTransfer.getData("text/plain");
-    const stage = $(this).data("stage");
-    $.ajax({
-      url: "api/stage.php",
+    column.classList.remove("drag-over");
+    request("api/stage.php", {
       method: "POST",
-      contentType: "application/json",
-      data: JSON.stringify({ id: Number(id), stage: stage }),
-    }).done(function () {
-      const form = document.getElementById("filters");
-      if (form) refreshFilter(form);
-    });
-  });
-
-  $(document).on("click", "#stage-buttons [data-stage]", function () {
-    const button = $(this);
-    $.ajax({
-      url: "api/stage.php",
-      method: "POST",
-      contentType: "application/json",
-      data: JSON.stringify({
-        id: Number($("#stage-buttons").data("application")),
-        stage: button.data("stage"),
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        id: Number(event.dataTransfer.getData("text/plain")),
+        stage: column.dataset.stage,
       }),
-    }).done(function () {
-      $("#stage-buttons .btn").removeClass("btn-dark").addClass("btn-outline-dark");
-      button.removeClass("btn-outline-dark").addClass("btn-dark");
+    }).then(function () {
+      const form = document.getElementById("filters");
+      if (form) {
+        refreshFilter(form);
+      }
     });
   });
 
-  $("#details-form").on("submit", function (event) {
-    event.preventDefault();
-    $.post("api/details.php", $(this).serialize()).done(function () {
-      $("#details-status").text("Saved.");
+  document.addEventListener("click", function (event) {
+    const button = event.target.closest("#stage-buttons [data-stage]");
+    if (!button) {
+      return;
+    }
+    const group = document.getElementById("stage-buttons");
+    request("api/stage.php", {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        id: Number(group.dataset.application),
+        stage: button.dataset.stage,
+      }),
+    }).then(function () {
+      group.querySelectorAll(".btn").forEach(function (item) {
+        item.classList.remove("btn-dark");
+        item.classList.add("btn-outline");
+      });
+      button.classList.remove("btn-outline");
+      button.classList.add("btn-dark");
     });
   });
 
-  $("#note-form").on("submit", function (event) {
+  document.getElementById("details-form")?.addEventListener("submit", function (event) {
     event.preventDefault();
-    const form = $(this);
-    $.post("api/notes.php", form.serialize()).done(function (note) {
-      const item = $("<li>", { class: "mb-2" });
+    request("api/details.php", {
+      method: "POST",
+      headers: headers(),
+      body: new URLSearchParams(new FormData(this)),
+    }).then(function () {
+      document.getElementById("details-status").textContent = "Saved.";
+    });
+  });
+
+  document.getElementById("note-form")?.addEventListener("submit", function (event) {
+    event.preventDefault();
+    const form = this;
+    request("api/notes.php", {
+      method: "POST",
+      headers: headers(),
+      body: new URLSearchParams(new FormData(form)),
+    }).then(function (note) {
+      const item = document.createElement("li");
+      item.className = "mb-2";
       item.append(document.createTextNode(note.body));
-      item.append($("<br>"));
-      item.append($("<span>", { class: "text-secondary", text: note.created_at }));
-      $("#note-list").prepend(item);
-      form.find('[name="body"]').val("");
+      item.append(document.createElement("br"));
+      const stamp = document.createElement("span");
+      stamp.className = "muted";
+      stamp.textContent = note.created_at;
+      item.append(stamp);
+      document.getElementById("note-list").prepend(item);
+      form.reset();
     });
   });
 
-  $("#interview-form").on("submit", function (event) {
+  document.getElementById("interview-form")?.addEventListener("submit", function (event) {
     event.preventDefault();
-    const form = $(this);
-    $.post("api/interviews.php", form.serialize()).done(function (interview) {
-      const item = $("<li>", { class: "mb-2" });
-      const label = $("<strong>", { text: interview.scheduled_at });
+    const form = this;
+    request("api/interviews.php", {
+      method: "POST",
+      headers: headers(),
+      body: new URLSearchParams(new FormData(form)),
+    }).then(function (interview) {
+      const item = document.createElement("li");
+      item.className = "mb-2";
+      const label = document.createElement("strong");
+      label.textContent = interview.scheduled_at;
       item.append(label);
       if (interview.interview_type) {
         item.append(document.createTextNode(" · " + interview.interview_type));
       }
       if (interview.prep_notes) {
-        item.append($("<br>"));
+        item.append(document.createElement("br"));
         item.append(document.createTextNode(interview.prep_notes));
       }
-      $("#interview-list").append(item);
-      form[0].reset();
-    });
-  });
-
-  $("#document-form").on("submit", function (event) {
-    event.preventDefault();
-    const form = this;
-    $.ajax({
-      url: "api/documents.php",
-      method: "POST",
-      data: new FormData(form),
-      processData: false,
-      contentType: false,
-    }).done(function (document) {
-      const link = $("<a>", {
-        href: "download.php?id=" + document.id,
-        text: document.name,
-      });
-      $("#document-list").prepend($("<li>").append(link));
+      document.getElementById("interview-list").append(item);
       form.reset();
     });
   });
 
-  $(document).on("click", "[data-calendar]", function (event) {
+  document.getElementById("document-form")?.addEventListener("submit", function (event) {
     event.preventDefault();
-    $.get(this.href, { partial: 1 }).done(function (html) {
-      $("#calendar").html(html);
+    const form = this;
+    request("api/documents.php", {
+      method: "POST",
+      headers: headers(),
+      body: new FormData(form),
+    }).then(function (file) {
+      const link = document.createElement("a");
+      link.href = "download.php?id=" + file.id;
+      link.textContent = file.name;
+      const item = document.createElement("li");
+      item.append(link);
+      document.getElementById("document-list").prepend(item);
+      form.reset();
     });
-    history.replaceState(null, "", this.href);
   });
-});
+
+  document.querySelectorAll("[data-validate]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      form.querySelectorAll(".field-error").forEach(function (node) {
+        node.remove();
+      });
+      let valid = true;
+      form.querySelectorAll("[required]").forEach(function (field) {
+        if (String(field.value || "").trim() !== "") {
+          return;
+        }
+        valid = false;
+        const error = document.createElement("p");
+        error.className = "field-error";
+        error.textContent = "This field is required.";
+        field.insertAdjacentElement("afterend", error);
+      });
+      if (!valid) {
+        event.preventDefault();
+      }
+    });
+  });
+})();

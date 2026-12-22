@@ -48,57 +48,18 @@ $quiet = all_rows(
      ORDER BY a.updated_at ASC',
     [$id]
 );
+$reminders = all_rows(
+    'SELECT title, due_at FROM reminders
+     WHERE user_id = ? AND done = 0 AND due_at <= DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+     ORDER BY due_at ASC',
+    [$id]
+);
 
-render_header('Today', 'today');
-?>
-<div class="page-head">
-    <div>
-        <p class="eyebrow">Daily list</p>
-        <h1>Today</h1>
-        <p class="text-secondary mb-0">Overdue follow-ups, interviews in the next 48 hours, assessments due today, and quiet applications.</p>
-    </div>
-</div>
-<div class="row g-4">
-    <div class="col-lg-6">
-        <section class="card-panel h-100">
-            <h2 class="h5">Overdue follow-ups</h2>
-            <?php if (!$overdue): ?><p class="text-secondary mb-0">No overdue follow-ups.</p><?php endif; ?>
-            <?php foreach ($overdue as $item): ?>
-                <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
-                    <span class="text-secondary"><?= e($item['company_name']) ?> · <?= e(fmt_dt($item['follow_up_at'])) ?></span></p>
-            <?php endforeach; ?>
-        </section>
-    </div>
-    <div class="col-lg-6">
-        <section class="card-panel h-100">
-            <h2 class="h5">Interviews in the next 48 hours</h2>
-            <?php if (!$interviews): ?><p class="text-secondary mb-0">No interviews in the next 48 hours.</p><?php endif; ?>
-            <?php foreach ($interviews as $item): ?>
-                <p class="mb-2"><a href="prep.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
-                    <span class="text-secondary"><?= e($item['company_name']) ?> · <?= e(fmt_dt($item['scheduled_at'])) ?></span></p>
-            <?php endforeach; ?>
-        </section>
-    </div>
-    <div class="col-lg-6">
-        <section class="card-panel h-100">
-            <h2 class="h5">Assessments due today</h2>
-            <?php if (!$dueToday): ?><p class="text-secondary mb-0">No assessments due today.</p><?php endif; ?>
-            <?php foreach ($dueToday as $item): ?>
-                <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
-                    <span class="text-secondary"><?= e($item['company_name']) ?> · <?= e(fmt_dt($item['assessment_deadline'])) ?></span></p>
-            <?php endforeach; ?>
-        </section>
-    </div>
-    <div class="col-lg-6">
-        <section class="card-panel h-100">
-            <h2 class="h5">Quiet applications</h2>
-            <?php if (!$quiet): ?><p class="text-secondary mb-0">No applied, screening, or interview roles have been quiet for 14 days.</p><?php endif; ?>
-            <?php foreach ($quiet as $item): ?>
-                <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
-                    <span class="text-secondary"><?= e($item['company_name']) ?> · <?= e(stages()[$item['stage']] ?? $item['stage']) ?> · last updated <?= e(fmt_dt($item['updated_at'])) ?></span></p>
-            <?php endforeach; ?>
-        </section>
-    </div>
-</div>
-<?php
-render_footer();
+render_page('Today', 'today', 'today', [
+    'overdue' => $overdue,
+    'interviews' => $interviews,
+    'dueToday' => $dueToday,
+    'quiet' => $quiet,
+    'reminders' => $reminders,
+    'goals' => current_goals($id),
+]);

@@ -1,0 +1,18 @@
+<div class="calendar-toolbar">
+    <a class="btn btn-outline btn-sm" data-calendar href="calendar.php?month=<?= e($prev) ?>">Previous</a>
+    <h2><?= e($monthLabel) ?></h2>
+    <a class="btn btn-outline btn-sm" data-calendar href="calendar.php?month=<?= e($next) ?>">Next</a>
+</div>
+<div class="calendar-grid">
+    <?php foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $label): ?>
+        <div class="calendar-label"><?= e($label) ?></div>
+    <?php endforeach; ?>
+    <?php foreach ($days as $day): ?>
+        <div class="calendar-day<?= $day['outside'] ? ' outside' : '' ?>">
+            <strong><?= e($day['label']) ?></strong>
+            <?php foreach ($day['events'] as $event): ?>
+                <a class="calendar-event" href="application.php?id=<?= (int) $event['id'] ?>"><?= e($event['kind']) ?>: <?= e($event['title']) ?></a>
+            <?php endforeach; ?>
+        </div>
+    <?php endforeach; ?>
+</div>

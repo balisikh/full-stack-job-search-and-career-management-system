@@ -227,7 +227,11 @@ function nullable_decimal(?string $value): ?string
 
 require __DIR__ . '/actions.php';
 require __DIR__ . '/features.php';
+require __DIR__ . '/jobs.php';
+require __DIR__ . '/pages.php';
+require __DIR__ . '/view.php';
 require __DIR__ . '/layout.php';
+require __DIR__ . '/calendar.php';
 
 if (PHP_SAPI !== 'cli') {
     try {

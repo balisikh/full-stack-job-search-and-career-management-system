@@ -1,0 +1,39 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Performance</p>
+        <h1>Analytics</h1>
+    </div>
+</div>
+<section class="stat-grid">
+    <article><span>Applications submitted</span><strong><?= (int) $analytics['submitted'] ?></strong></article>
+    <article><span>Response rate</span><strong><?= (int) $analytics['responseRate'] ?>%</strong></article>
+    <article><span>Interview rate</span><strong><?= (int) $analytics['interviewRate'] ?>%</strong></article>
+    <article><span>Offer rate</span><strong><?= (int) $analytics['offerRate'] ?>%</strong></article>
+</section>
+<section class="card-panel mt-4">
+    <h2>Pipeline</h2>
+    <?php if (!$analytics['total']): ?>
+        <p class="muted mb-0">Track a vacancy to start this picture.</p>
+    <?php else: ?>
+        <?php foreach (stages() as $key => $label): ?>
+            <?php $count = $analytics['byStage'][$key] ?? 0; ?>
+            <div class="stage-row">
+                <span><?= e($label) ?></span>
+                <div class="stage-bar"><span style="width: <?= $analytics['total'] ? (int) round($count / $analytics['total'] * 100) : 0 ?>%"></span></div>
+                <strong><?= $count ?></strong>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</section>
+<section class="card-panel mt-4">
+    <h2>Applications submitted in the last 12 weeks</h2>
+    <?php if (!$analytics['weeks']): ?>
+        <p class="muted mb-0">Submitted applications will appear here by date.</p>
+    <?php else: ?>
+        <ul class="plain-list">
+            <?php foreach ($analytics['weeks'] as $week): ?>
+                <li><?= e($week['day']) ?> · <?= (int) $week['total'] ?></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>

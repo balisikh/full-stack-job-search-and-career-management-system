@@ -1,0 +1,31 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow"><?= e($vacancy['company_name']) ?></p>
+        <h1><?= e($vacancy['title']) ?></h1>
+        <p class="muted mb-0"><?= e($vacancy['location'] ?: 'United Kingdom') ?> · <?= e(money($vacancy['salary_min'], $vacancy['salary_currency'])) ?> – <?= e(money($vacancy['salary_max'], $vacancy['salary_currency'])) ?></p>
+    </div>
+    <div class="btn-row">
+        <a class="btn btn-outline" href="vacancies.php">All vacancies</a>
+        <?php if ($vacancy['application_id']): ?>
+            <a class="btn btn-dark" href="application.php?id=<?= (int) $vacancy['application_id'] ?>">Open application</a>
+        <?php else: ?>
+            <form method="post" action="applications.php">
+                <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                <input type="hidden" name="action" value="start">
+                <input type="hidden" name="vacancy_id" value="<?= (int) $vacancy['id'] ?>">
+                <button class="btn btn-dark" type="submit">Start application</button>
+            </form>
+        <?php endif; ?>
+    </div>
+</div>
+<section class="card-panel">
+    <h2>About the job</h2>
+    <?php if ($vacancy['description']): ?>
+        <p><?= nl2br(e($vacancy['description'])) ?></p>
+    <?php else: ?>
+        <p class="muted">No description saved yet.</p>
+    <?php endif; ?>
+    <?php if ($vacancy['job_url']): ?>
+        <p class="mb-0"><a href="<?= e($vacancy['job_url']) ?>" target="_blank" rel="noreferrer">Open the original posting</a></p>
+    <?php endif; ?>
+</section>

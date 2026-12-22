@@ -1,0 +1,58 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Your search</p>
+        <h1>Profile</h1>
+        <p class="muted mb-0">Skills, target roles, notice period, and salary used by Match and vacancy ranking.</p>
+    </div>
+</div>
+<form method="post" class="card-panel form-grid" data-validate>
+    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+    <div class="span-all">
+        <label class="form-label" for="headline">Headline</label>
+        <input class="form-control" id="headline" name="headline" value="<?= e($profile['headline'] ?? '') ?>" placeholder="Full Stack Web Developer">
+    </div>
+    <div class="span-all">
+        <label class="form-label" for="summary">Summary</label>
+        <textarea class="form-control" id="summary" name="summary" rows="4"><?= e($profile['summary'] ?? '') ?></textarea>
+    </div>
+    <div class="span-all">
+        <label class="form-label" for="skills">Skills (comma-separated)</label>
+        <input class="form-control" id="skills" name="skills" value="<?= e($profile['skills'] ?? '') ?>" placeholder="HTML, CSS, JavaScript, PHP, MySQL">
+    </div>
+    <div class="span-all">
+        <label class="form-label" for="target_roles">Target roles</label>
+        <input class="form-control" id="target_roles" name="target_roles" value="<?= e($profile['target_roles'] ?? '') ?>" placeholder="Web Developer, PHP Developer">
+    </div>
+    <div>
+        <label class="form-label" for="notice_period">Notice period</label>
+        <input class="form-control" id="notice_period" name="notice_period" value="<?= e($profile['notice_period'] ?? '') ?>">
+    </div>
+    <div>
+        <label class="form-label" for="commute">Commute</label>
+        <input class="form-control" id="commute" name="commute" value="<?= e($profile['commute'] ?? '') ?>">
+    </div>
+    <div>
+        <label class="form-label" for="target_salary">Target salary (£)</label>
+        <input class="form-control" id="target_salary" name="target_salary" type="number" min="0" max="1000000" value="<?= e($profile['target_salary'] !== null ? (string) $profile['target_salary'] : '') ?>">
+    </div>
+    <div>
+        <label class="form-label" for="sponsorship">Sponsorship</label>
+        <select class="form-select" id="sponsorship" name="sponsorship">
+            <option value="">Not set</option>
+            <?php foreach (sponsorship_options() as $key => $label): ?>
+                <option value="<?= e($key) ?>" <?= ($profile['sponsorship'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="right_to_work">Right to work in the UK</label>
+        <select class="form-select" id="right_to_work" name="right_to_work">
+            <option value="">Not set</option>
+            <option value="1" <?= (string) ($profile['right_to_work'] ?? '') === '1' ? 'selected' : '' ?>>Confirmed</option>
+            <option value="0" <?= (string) ($profile['right_to_work'] ?? '') === '0' ? 'selected' : '' ?>>Not confirmed</option>
+        </select>
+    </div>
+    <div class="span-all">
+        <button class="btn btn-dark" type="submit">Save profile</button>
+    </div>
+</form>

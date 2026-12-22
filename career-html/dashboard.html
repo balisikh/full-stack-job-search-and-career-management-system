@@ -1,0 +1,57 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">United Kingdom</p>
+        <h1>Your search, in one pipeline</h1>
+    </div>
+    <a class="btn btn-dark" href="applications.php">Track a job</a>
+</div>
+
+<section class="stat-grid">
+    <article><span>Active applications</span><strong><?= (int) $active ?></strong></article>
+    <article><span>Interviews ahead</span><strong><?= count($interviews) ?></strong></article>
+    <article><span>Offers</span><strong><?= (int) $offers ?></strong></article>
+    <article><span>Average offer</span><strong><?= e($averageOffer) ?></strong></article>
+</section>
+
+<section class="card-panel mt-4">
+    <h2>Application statistics</h2>
+    <?php if ($total === 0): ?>
+        <p class="muted mb-0">Stages will appear here after you track a vacancy.</p>
+    <?php else: ?>
+        <?php foreach (stages() as $key => $label): ?>
+            <?php $count = $byStage[$key] ?? 0; ?>
+            <div class="stage-row">
+                <span><?= e($label) ?></span>
+                <div class="stage-bar"><span style="width: <?= $total ? (int) round($count / $total * 100) : 0 ?>%"></span></div>
+                <strong><?= $count ?></strong>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</section>
+
+<div class="grid-3 mt-4">
+    <section class="card-panel">
+        <h2>Interview dates</h2>
+        <?php if (!$interviews): ?><p class="muted mb-0">Nothing scheduled.</p><?php endif; ?>
+        <?php foreach ($interviews as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e($item['company_name']) ?> · <?= e(fmt_dt($item['scheduled_at'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>Follow-ups</h2>
+        <?php if (!$followUps): ?><p class="muted mb-0">No follow-ups yet.</p><?php endif; ?>
+        <?php foreach ($followUps as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e(fmt_dt($item['follow_up_at'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>Assessment deadlines</h2>
+        <?php if (!$assessments): ?><p class="muted mb-0">No assessments due.</p><?php endif; ?>
+        <?php foreach ($assessments as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e(fmt_dt($item['assessment_deadline'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+</div>

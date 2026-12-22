@@ -1,0 +1,39 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow"><?= e($application['company_name']) ?></p>
+        <h1>Prep: <?= e($application['title']) ?></h1>
+    </div>
+    <a class="btn btn-outline" href="application.php?id=<?= (int) $applicationId ?>">Back to application</a>
+</div>
+<div class="grid-2">
+    <section class="card-panel">
+        <h2>Interviews</h2>
+        <?php if (!$interviews): ?><p class="muted mb-0">No interviews scheduled yet.</p><?php endif; ?>
+        <?php foreach ($interviews as $interview): ?>
+            <p class="mb-2"><?= e(fmt_dt($interview['scheduled_at'])) ?><?= $interview['interview_type'] ? ' · ' . e($interview['interview_type']) : '' ?></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>Company and contacts</h2>
+        <p class="muted"><?= e($companyNotes) ?></p>
+        <?php if (!$contacts): ?><p class="muted mb-0">No contacts linked to this company.</p><?php endif; ?>
+        <?php foreach ($contacts as $contact): ?>
+            <p class="mb-1"><?= e($contact['name']) ?><?= $contact['role_title'] ? ' · ' . e($contact['role_title']) : '' ?><?= $contact['email'] ? ' · ' . e($contact['email']) : '' ?></p>
+        <?php endforeach; ?>
+    </section>
+</div>
+<section class="card-panel mt-4">
+    <h2>STAR prompts</h2>
+    <form method="post" class="stack">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="application_id" value="<?= (int) $applicationId ?>">
+        <?php foreach (prep_prompts() as $key => [$label, $hint]): ?>
+            <div>
+                <label class="form-label" for="<?= e($key) ?>"><?= e($label) ?></label>
+                <p class="muted small mb-1"><?= e($hint) ?></p>
+                <textarea class="form-control" id="<?= e($key) ?>" name="<?= e($key) ?>" rows="4"><?= e($answers[$key] ?? '') ?></textarea>
+            </div>
+        <?php endforeach; ?>
+        <button class="btn btn-dark" type="submit">Save prep notes</button>
+    </form>
+</section>

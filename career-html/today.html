@@ -1,0 +1,58 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Daily list</p>
+        <h1>Today</h1>
+        <p class="muted mb-0">Overdue follow-ups, interviews in the next 48 hours, assessments due today, reminders, and quiet applications.</p>
+    </div>
+</div>
+<div class="grid-2">
+    <section class="card-panel">
+        <h2>Overdue follow-ups</h2>
+        <?php if (!$overdue): ?><p class="muted mb-0">No overdue follow-ups.</p><?php endif; ?>
+        <?php foreach ($overdue as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e($item['company_name']) ?> · <?= e(fmt_dt($item['follow_up_at'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>Interviews in the next 48 hours</h2>
+        <?php if (!$interviews): ?><p class="muted mb-0">No interviews in the next 48 hours.</p><?php endif; ?>
+        <?php foreach ($interviews as $item): ?>
+            <p class="mb-2"><a href="prep.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e($item['company_name']) ?> · <?= e(fmt_dt($item['scheduled_at'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>Assessments due today</h2>
+        <?php if (!$dueToday): ?><p class="muted mb-0">No assessments due today.</p><?php endif; ?>
+        <?php foreach ($dueToday as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e($item['company_name']) ?> · <?= e(fmt_dt($item['assessment_deadline'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>Reminders due</h2>
+        <?php if (!$reminders): ?><p class="muted mb-0">No open reminders due today.</p><?php endif; ?>
+        <?php foreach ($reminders as $item): ?>
+            <p class="mb-2"><?= e($item['title']) ?><br>
+                <span class="muted"><?= e(fmt_dt($item['due_at'])) ?></span></p>
+        <?php endforeach; ?>
+        <a href="reminders.php">Open reminders</a>
+    </section>
+    <section class="card-panel">
+        <h2>Quiet applications</h2>
+        <?php if (!$quiet): ?><p class="muted mb-0">No applied, screening, or interview roles have been quiet for 14 days.</p><?php endif; ?>
+        <?php foreach ($quiet as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e($item['company_name']) ?> · <?= e(stages()[$item['stage']] ?? $item['stage']) ?> · last updated <?= e(fmt_dt($item['updated_at'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>This week’s goals</h2>
+        <?php if (!$goals): ?><p class="muted mb-0">No goal set for this week. <a href="goals.php">Add a weekly goal</a>.</p><?php endif; ?>
+        <?php foreach ($goals as $goal): ?>
+            <p class="mb-2"><strong><?= e($goal['title']) ?></strong><br>
+                <span class="muted"><?= (int) $goal['progress'] ?> / <?= (int) $goal['target'] ?> applications submitted</span></p>
+        <?php endforeach; ?>
+    </section>
+</div>

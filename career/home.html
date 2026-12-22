@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Job Search &amp; Career Management · United Kingdom</title>
+    <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="public-hero">
+    <div class="container">
+        <p class="eyebrow">HTML · CSS · JavaScript · PHP · MySQL</p>
+        <h1>Track a UK job search from saved vacancy to offer.</h1>
+        <p class="lede">This career workspace keeps applications, contacts, interviews, reminders, and weekly goals in one place. The pages are HTML, the layout is CSS, the browser behaviour is JavaScript, and PHP reads and writes MySQL.</p>
+        <div class="btn-row">
+            <a class="btn btn-dark" href="login.php">Sign in</a>
+            <a class="btn btn-outline" href="register.php">Create an account</a>
+            <a class="btn btn-outline" href="jobs/index.html">Browse sample vacancies</a>
+        </div>
+    </div>
+</header>
+<main class="container page" id="content">
+    <section class="grid-3">
+        <article class="card-panel">
+            <h2>Applications</h2>
+            <p>Save a vacancy, move it through Saved, Applied, Screening, Interview, and Offer, and keep salary, follow-up, and assessment dates with the role.</p>
+        </article>
+        <article class="card-panel">
+            <h2>Today and reminders</h2>
+            <p>See overdue follow-ups, interviews in the next 48 hours, and reminders that still need a reply. Mark a reminder done when the task is finished.</p>
+        </article>
+        <article class="card-panel">
+            <h2>Match and review</h2>
+            <p>Compare profile skills with a job description, then use the weekly review to check applications submitted, interviews held, and goals still open.</p>
+        </article>
+    </section>
+    <section class="card-panel mt-4">
+        <h2>How the stack fits together</h2>
+        <ol class="stack-list">
+            <li><strong>HTML</strong> holds the public pages and the view files PHP includes for each screen.</li>
+            <li><strong>CSS</strong> in <code>assets/css/app.css</code> styles the navigation, forms, kanban board, calendar, and tables.</li>
+            <li><strong>JavaScript</strong> in <code>assets/js/app.js</code> filters lists, moves kanban cards, and saves notes without a full reload.</li>
+            <li><strong>PHP</strong> checks the session, validates forms, and talks to MySQL through PDO.</li>
+            <li><strong>MySQL</strong> stores users, companies, vacancies, applications, interviews, reminders, and goals.</li>
+        </ol>
+        <p class="mb-0"><a href="guide.html">Read the build notes</a></p>
+    </section>
+</main>
+<footer class="site-footer">
+    <div class="container footer-row">
+        <p>Job Search &amp; Career Management for the United Kingdom.</p>
+        <p><a href="guide.html">Build notes</a> · <a href="login.php">Sign in</a></p>
+    </div>
+</footer>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

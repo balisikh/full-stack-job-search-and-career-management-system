@@ -1,0 +1,29 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">This week</p>
+        <h1>Goals</h1>
+        <p class="muted mb-0">Weekly goals count applications submitted between Monday and Sunday.</p>
+    </div>
+</div>
+<div class="split">
+    <form method="post" class="card-panel stack" data-validate>
+        <h2>Add a weekly goal</h2>
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input class="form-control" name="title" value="Applications submitted" required>
+        <input class="form-control" name="target" type="number" min="1" value="5" required>
+        <button class="btn btn-dark" type="submit">Save goal</button>
+    </form>
+    <div class="stack">
+        <?php if (!$goals): ?>
+            <p class="muted">No goals yet.</p>
+        <?php endif; ?>
+        <?php foreach ($goals as $goal): ?>
+            <article class="card-panel">
+                <h2><?= e($goal['title']) ?></h2>
+                <p class="muted"><?= e($goal['period_start']) ?> – <?= e($goal['period_end']) ?></p>
+                <div class="stage-bar"><span style="width: <?= (int) min(100, $goal['target'] ? round($goal['progress'] / $goal['target'] * 100) : 0) ?>%"></span></div>
+                <p class="mb-0 mt-2"><strong><?= (int) $goal['progress'] ?> / <?= (int) $goal['target'] ?></strong></p>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</div>

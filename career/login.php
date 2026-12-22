@@ -31,21 +31,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 ob_start();
-?>
-<h1 class="h3">Sign in</h1>
-<p class="text-secondary">Track applications, interviews, and follow-ups for your own search.</p>
-<?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
-<form method="post" class="vstack gap-3">
-    <div>
-        <label class="form-label" for="email">Email</label>
-        <input class="form-control" id="email" name="email" type="email" required>
-    </div>
-    <div>
-        <label class="form-label" for="password">Password</label>
-        <input class="form-control" id="password" name="password" type="password" required>
-    </div>
-    <button class="btn btn-dark" type="submit">Sign in</button>
-</form>
-<p class="mt-3 mb-0">No account? <a href="register.php">Register</a></p>
-<?php
+render_view('login-form', ['error' => $error]);
 render_auth_page('Sign in', ob_get_clean());

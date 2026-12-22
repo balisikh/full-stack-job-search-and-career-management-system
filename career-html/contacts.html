@@ -1,0 +1,29 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">People</p>
+        <h1>HR and contacts</h1>
+    </div>
+</div>
+<div class="split">
+    <form method="post" class="card-panel stack" data-validate>
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input class="form-control" name="name" placeholder="Name" required>
+        <select class="form-select" name="company_id">
+            <option value="0">No company</option>
+            <?php foreach ($companies as $company): ?>
+                <option value="<?= (int) $company['id'] ?>" <?= $selectedCompany === (int) $company['id'] ? 'selected' : '' ?>><?= e($company['name']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <input class="form-control" name="role_title" placeholder="Role, such as Recruiter">
+        <input class="form-control" name="email" type="email" placeholder="Email">
+        <input class="form-control" name="phone" placeholder="020 7946 0018">
+        <textarea class="form-control" name="notes" rows="3" placeholder="Notes"></textarea>
+        <button class="btn btn-dark" type="submit">Save contact</button>
+    </form>
+    <div>
+        <form class="mb-3" method="get" action="contacts.php" data-live-filter="#contact-results">
+            <input class="form-control" name="q" value="<?= e($query) ?>" placeholder="Search contacts">
+        </form>
+        <div id="contact-results"><?php render_view('contact-results', ['contacts' => $contacts]); ?></div>
+    </div>
+</div>

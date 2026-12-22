@@ -1,0 +1,29 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Open roles</p>
+        <h1>Job vacancies</h1>
+    </div>
+    <a class="btn btn-outline" href="jobs/index.html">Sample HTML vacancies</a>
+</div>
+<div class="split">
+    <form method="post" class="card-panel stack" data-validate>
+        <h2>Add a vacancy</h2>
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input class="form-control" name="title" placeholder="Job title" required>
+        <input class="form-control" name="company_name" placeholder="Company" required>
+        <input class="form-control" name="location" placeholder="London, Manchester, or Remote">
+        <input class="form-control" name="job_url" type="url" placeholder="https://">
+        <div class="filter-row">
+            <input class="form-control" name="salary_min" type="number" min="0" placeholder="Min salary (£)">
+            <input class="form-control" name="salary_max" type="number" min="0" placeholder="Max salary (£)">
+        </div>
+        <textarea class="form-control" name="description" rows="4" placeholder="Description"></textarea>
+        <button class="btn btn-dark" type="submit">Save vacancy</button>
+    </form>
+    <div>
+        <form class="mb-3" method="get" action="vacancies.php" data-live-filter="#vacancy-results">
+            <input class="form-control" name="q" value="<?= e($query) ?>" placeholder="Search vacancies">
+        </form>
+        <div id="vacancy-results"><?php render_view('vacancy-results', ['vacancies' => $vacancies]); ?></div>
+    </div>
+</div>

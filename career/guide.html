@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>How this career app is built</title>
+    <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="public-hero compact-hero">
+    <div class="container">
+        <p class="eyebrow">Build notes</p>
+        <h1>HTML, CSS, JavaScript, PHP, and MySQL</h1>
+        <p class="lede">The live Career Compass product is a Next.js app. This folder is the PHP career workspace that uses the same job-search ideas with a classic web stack.</p>
+        <div class="btn-row">
+            <a class="btn btn-dark" href="home.html">Back to home</a>
+            <a class="btn btn-outline" href="jobs/index.html">Sample vacancies</a>
+        </div>
+    </div>
+</header>
+<main class="container page" id="content">
+    <section class="card-panel">
+        <h2>Request path</h2>
+        <ol class="stack-list">
+            <li>The browser asks PHP for a page such as <code>applications.php</code>.</li>
+            <li>PHP checks the signed-in session and loads rows from MySQL.</li>
+            <li>PHP includes an HTML view from <code>career-html</code> and fills in the data.</li>
+            <li>The browser applies <code>assets/css/app.css</code> and runs <code>assets/js/app.js</code>.</li>
+            <li>Filters, kanban moves, notes, and interviews post back to PHP with <code>fetch</code>.</li>
+        </ol>
+    </section>
+    <section class="grid-2 mt-4">
+        <article class="card-panel">
+            <h2>Files a visitor can open</h2>
+            <ul>
+                <li><a href="home.html">home.html</a> — public landing page</li>
+                <li><a href="guide.html">guide.html</a> — this build note</li>
+                <li><a href="jobs/index.html">jobs/index.html</a> — sample vacancy list</li>
+                <li><a href="login.php">login.php</a> — PHP sign-in form</li>
+            </ul>
+        </article>
+        <article class="card-panel">
+            <h2>Signed-in PHP pages</h2>
+            <ul>
+                <li>Dashboard, Today, Applications, Vacancies, Companies, Contacts</li>
+                <li>Calendar, Reminders, Goals, Analytics, Weekly review, Match</li>
+                <li>Offers, Salaries, Profile, Interview prep</li>
+            </ul>
+        </article>
+    </section>
+    <section class="card-panel mt-4">
+        <h2>Local run</h2>
+        <p>Start MySQL, run <code>php career/setup.php</code>, then serve this folder with <code>php -S localhost:8082 -t career</code>.</p>
+        <p class="mb-0">The demo account created by setup is for local checking only. Keep production credentials out of the repository.</p>
+    </section>
+</main>
+<footer class="site-footer">
+    <div class="container footer-row">
+        <p>Build notes for the PHP career workspace.</p>
+        <p><a href="home.html">Home</a></p>
+    </div>
+</footer>
+</body>
+</html>

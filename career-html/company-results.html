@@ -1,0 +1,18 @@
+<div class="table-responsive card-panel">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Location</th><th>Vacancies</th><th>Contacts</th></tr></thead>
+        <tbody>
+        <?php if (!$companies): ?>
+            <tr><td colspan="4" class="muted">No companies yet.</td></tr>
+        <?php endif; ?>
+        <?php foreach ($companies as $company): ?>
+            <tr>
+                <td><?= e($company['name']) ?></td>
+                <td><?= e($company['location'] ?: '—') ?></td>
+                <td><?= (int) $company['vacancies'] ?></td>
+                <td><?= (int) $company['contacts'] ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

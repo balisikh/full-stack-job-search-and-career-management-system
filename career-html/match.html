@@ -1,0 +1,51 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Skills</p>
+        <h1>Match</h1>
+        <p class="muted mb-0">Compare your profile skills with a vacancy or a pasted job description.</p>
+    </div>
+</div>
+<div class="split">
+    <section class="card-panel">
+        <form method="get" class="stack">
+            <label class="form-label" for="job">Load a saved vacancy</label>
+            <select class="form-select" id="job" name="vacancy_id" data-autosubmit>
+                <option value="0">Choose a vacancy</option>
+                <?php foreach ($vacancies as $vacancy): ?>
+                    <option value="<?= (int) $vacancy['id'] ?>" <?= $selectedVacancy === (int) $vacancy['id'] ? 'selected' : '' ?>><?= e($vacancy['title']) ?> · <?= e($vacancy['company_name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <label class="form-label" for="job-text">Job description</label>
+            <textarea class="form-control" id="job-text" name="text" rows="12"><?= e($text) ?></textarea>
+            <button class="btn btn-dark" type="submit">Compare skills</button>
+        </form>
+        <p class="muted mt-3 mb-0">Your skills: <?= $skills ? e(implode(', ', $skills)) : 'none yet' ?>. <a href="profile.php">Edit profile</a></p>
+    </section>
+    <section class="card-panel" aria-live="polite">
+        <h2>Result</h2>
+        <?php if ($text === ''): ?>
+            <p class="muted mb-0">Paste a job description or choose a vacancy to see the match.</p>
+        <?php elseif (!$skills): ?>
+            <p class="muted mb-0">Add skills on your profile first.</p>
+        <?php else: ?>
+            <p class="match-score"><?= (int) $result['score'] ?>%</p>
+            <div class="stage-bar mb-3"><span style="width: <?= (int) $result['score'] ?>%"></span></div>
+            <h3>Matched</h3>
+            <p><?= $result['matched'] ? e(implode(', ', $result['matched'])) : 'None yet' ?></p>
+            <h3>Still to show</h3>
+            <p class="mb-0"><?= $result['missing'] ? e(implode(', ', $result['missing'])) : 'Every listed skill appears in the posting.' ?></p>
+        <?php endif; ?>
+    </section>
+</div>
+<section class="card-panel mt-4">
+    <h2>Sample UK web roles</h2>
+    <div class="grid-3">
+        <?php foreach ($catalog as $job): ?>
+            <article>
+                <h3><a href="catalog.php"><?= e($job['title']) ?></a></h3>
+                <p class="muted mb-1"><?= e($job['company']) ?> · <?= e($job['location']) ?></p>
+                <p class="mb-0"><?= e($job['salary']) ?></p>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</section>

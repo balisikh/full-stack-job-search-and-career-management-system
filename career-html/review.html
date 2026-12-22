@@ -1,0 +1,50 @@
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Weekly review</p>
+        <h1>This week</h1>
+        <p class="muted mb-0"><?= e($review['start']->format('j M Y')) ?> – <?= e($review['end']->format('j M Y')) ?></p>
+    </div>
+</div>
+<section class="card-panel mb-4">
+    <h2>This week’s goals</h2>
+    <?php if (!$review['goals']): ?>
+        <p class="muted mb-0">No goal set for this week. <a href="goals.php">Add a weekly goal</a>.</p>
+    <?php endif; ?>
+    <?php foreach ($review['goals'] as $goal): ?>
+        <p class="mb-2"><strong><?= e($goal['title']) ?></strong> · <?= (int) $goal['progress'] ?> / <?= (int) $goal['target'] ?></p>
+    <?php endforeach; ?>
+</section>
+<div class="grid-2">
+    <section class="card-panel">
+        <h2>Applications submitted</h2>
+        <?php if (!$review['submitted']): ?><p class="muted mb-0">No applications submitted this week.</p><?php endif; ?>
+        <?php foreach ($review['submitted'] as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e($item['company_name']) ?> · <?= e(fmt_dt($item['applied_at'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>Interviews</h2>
+        <?php if (!$review['interviews']): ?><p class="muted mb-0">No interviews this week.</p><?php endif; ?>
+        <?php foreach ($review['interviews'] as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e($item['company_name']) ?> · <?= e(fmt_dt($item['scheduled_at'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>Offers waiting</h2>
+        <?php if (!$review['offers']): ?><p class="muted mb-0">No offers waiting.</p><?php endif; ?>
+        <?php foreach ($review['offers'] as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e($item['company_name']) ?> · <?= e(money($item['salary_offered'], $item['salary_currency'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+    <section class="card-panel">
+        <h2>Quiet roles</h2>
+        <?php if (!$review['quiet']): ?><p class="muted mb-0">No quiet applied, screening, or interview roles.</p><?php endif; ?>
+        <?php foreach ($review['quiet'] as $item): ?>
+            <p class="mb-2"><a href="application.php?id=<?= (int) $item['id'] ?>"><?= e($item['title']) ?></a><br>
+                <span class="muted"><?= e($item['company_name']) ?> · last updated <?= e(fmt_dt($item['updated_at'])) ?></span></p>
+        <?php endforeach; ?>
+    </section>
+</div>

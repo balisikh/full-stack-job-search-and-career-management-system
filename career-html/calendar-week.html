@@ -1,0 +1,19 @@
+<div class="calendar-toolbar">
+    <a class="btn btn-outline btn-sm" data-calendar href="calendar.php?week=<?= e($prev) ?>">Previous week</a>
+    <h2>Week of <?= e($weekLabel) ?></h2>
+    <a class="btn btn-outline btn-sm" data-calendar href="calendar.php?week=<?= e($next) ?>">Next week</a>
+</div>
+<div class="week-grid">
+    <?php foreach ($days as $day): ?>
+        <section class="card-panel">
+            <h3><?= e($day['label']) ?></h3>
+            <?php if (!$day['events']): ?>
+                <p class="muted mb-0">No events</p>
+            <?php endif; ?>
+            <?php foreach ($day['events'] as $event): ?>
+                <p class="mb-2"><a href="application.php?id=<?= (int) $event['id'] ?>"><?= e($event['kind']) ?>: <?= e($event['title']) ?></a><br>
+                    <span class="muted"><?= e(fmt_dt($event['event_at'])) ?></span></p>
+            <?php endforeach; ?>
+        </section>
+    <?php endforeach; ?>
+</div>

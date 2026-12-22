@@ -85,6 +85,50 @@ function ensure_feature_schema(): void
         )'
     );
 
+    db()->exec(
+        'CREATE TABLE IF NOT EXISTS profiles (
+            user_id INT PRIMARY KEY,
+            headline VARCHAR(200) NULL,
+            summary TEXT NULL,
+            skills TEXT NULL,
+            target_roles TEXT NULL,
+            notice_period VARCHAR(80) NULL,
+            commute VARCHAR(160) NULL,
+            target_salary INT NULL,
+            sponsorship VARCHAR(32) NULL,
+            right_to_work TINYINT(1) NULL,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )'
+    );
+
+    db()->exec(
+        'CREATE TABLE IF NOT EXISTS reminders (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            application_id INT NULL,
+            title VARCHAR(200) NOT NULL,
+            due_at DATETIME NOT NULL,
+            done TINYINT(1) NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE SET NULL
+        )'
+    );
+
+    db()->exec(
+        'CREATE TABLE IF NOT EXISTS goals (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            title VARCHAR(200) NOT NULL,
+            target INT NOT NULL,
+            period_start DATE NOT NULL,
+            period_end DATE NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )'
+    );
+
     $ready = true;
 }
 

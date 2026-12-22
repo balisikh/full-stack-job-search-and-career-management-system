@@ -1,0 +1,18 @@
+<div class="table-responsive card-panel">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email</th></tr></thead>
+        <tbody>
+        <?php if (!$contacts): ?>
+            <tr><td colspan="4" class="muted">No contacts yet.</td></tr>
+        <?php endif; ?>
+        <?php foreach ($contacts as $contact): ?>
+            <tr>
+                <td><?= e($contact['name']) ?></td>
+                <td><?= e($contact['company_name'] ?: '—') ?></td>
+                <td><?= e($contact['role_title'] ?: '—') ?></td>
+                <td><?= e($contact['email'] ?: '—') ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
