@@ -83,6 +83,7 @@ model User {
   prepNotes      PrepNote[]
   documents      Document[]
   coverLetterTemplates CoverLetterTemplate[]
+  catalogJobs    CatalogJob[]
   passwordResetTokens PasswordResetToken[]
 
   emailDigestEnabled Boolean   @default(false)
@@ -286,6 +287,9 @@ model Interview {
   applicationId    String
   scheduledAt      DateTime
   type             String?
+  location         String?
+  meetingUrl       String?
+  interviewer      String?
   notes            String?   @db.Text
   debriefQuestions String?   @db.Text
   debriefWentWell  String?   @db.Text
@@ -387,6 +391,32 @@ model Document {
 
   @@index([userId])
   @@index([applicationId])
+}
+
+model CatalogJob {
+  id               String         @id @default(cuid())
+  userId           String
+  slug             String
+  title            String
+  company          String
+  location         String
+  workplace        Workplace
+  employmentType   EmploymentType
+  salaryNotes      String
+  experience       String         @db.Text
+  skills           String[]       @default([])
+  duties           String[]       @default([])
+  responsibilities String[]       @default([])
+  summary          String         @db.Text
+  applyUrl         String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, slug])
+  @@index([userId])
 }
 
 model Reminder {

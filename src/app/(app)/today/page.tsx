@@ -8,7 +8,7 @@ import { londonDateKey, londonWeekday } from "@/lib/london";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MarkReminderDoneButton, SnoozeFollowUpButtons } from "@/components/today-actions";
+import { SnoozeFollowUpButtons, SnoozeReminderButtons } from "@/components/today-actions";
 import { computeGoalProgress, GOAL_TYPE_LABELS } from "@/lib/goals";
 import { Badge } from "@/components/ui/badge";
 
@@ -258,7 +258,22 @@ export default async function TodayPage() {
                   <span className="text-muted-foreground">
                     {" "}
                     · {interview.application.company.name} · {formatUkDateTime(interview.scheduledAt)}
+                    {interview.location ? ` · ${interview.location}` : ""}
+                    {interview.interviewer ? ` · ${interview.interviewer}` : ""}
                   </span>
+                  {interview.meetingUrl ? (
+                    <>
+                      {" "}
+                      <a
+                        href={interview.meetingUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        Join meeting
+                      </a>
+                    </>
+                  ) : null}
                 </p>
               ))}
             </CardContent>
@@ -344,14 +359,14 @@ export default async function TodayPage() {
                 <p className="text-sm text-muted-foreground">No reminders due today.</p>
               )}
               {dueReminders.map((reminder) => (
-                <div key={reminder.id} className="flex flex-wrap items-start justify-between gap-2">
+                <div key={reminder.id} className="space-y-2">
                   <p className="text-sm">
                     <Link href="/reminders" className="font-medium underline">
                       {reminder.title}
                     </Link>
                     <span className="text-muted-foreground"> · {formatUkDateTime(reminder.dueAt)}</span>
                   </p>
-                  <MarkReminderDoneButton reminderId={reminder.id} />
+                  <SnoozeReminderButtons reminderId={reminder.id} />
                 </div>
               ))}
             </CardContent>

@@ -67,7 +67,13 @@ export default async function CalendarPage({
       id: `interview-${interview.id}`,
       dateKey: londonDateKey(interview.scheduledAt),
       when: interview.scheduledAt,
-      label: `${interview.application.title} · ${interview.application.company.name}`,
+      label: [
+        `${interview.application.title} · ${interview.application.company.name}`,
+        interview.location,
+        interview.interviewer,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       href: `/applications/${interview.applicationId}/prep`,
       kind: "Interview",
     })),

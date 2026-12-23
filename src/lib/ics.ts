@@ -15,6 +15,7 @@ export type CalendarDownloadEvent = {
   start: Date;
   summary: string;
   description?: string;
+  location?: string;
 };
 
 export function toIcs(events: CalendarDownloadEvent[]) {
@@ -37,6 +38,9 @@ export function toIcs(events: CalendarDownloadEvent[]) {
       `DTEND:${icsStamp(end)}`,
       `SUMMARY:${icsEscape(event.summary)}`,
     );
+    if (event.location) {
+      lines.push(`LOCATION:${icsEscape(event.location)}`);
+    }
     if (event.description) {
       lines.push(`DESCRIPTION:${icsEscape(event.description)}`);
     }

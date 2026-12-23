@@ -81,3 +81,19 @@ export async function snoozeContactFollowUp(id: string, days: number): Promise<v
   });
   revalidateTodayPaths();
 }
+
+export async function snoozeReminder(id: string, days: number): Promise<void> {
+  const user = await requireUser();
+  if (!SNOOZE_DAYS.has(days)) return;
+
+  const reminder = await prisma.reminder.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!reminder) return;
+
+  await prisma.reminder.update({
+    where: { id },
+    data: { dueAt: snoozeDate(days), done: false },
+  });
+  revalidateTodayPaths();
+}

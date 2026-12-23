@@ -1,7 +1,15 @@
 import { format } from "date-fns";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
-import { averageDaysInStage, funnel, rates, sourceBreakdown, weeklyApplied } from "@/lib/analytics";
+import {
+  averageDaysInStage,
+  funnel,
+  rates,
+  salaryAnalytics,
+  sourceBreakdown,
+  weeklyApplied,
+} from "@/lib/analytics";
+import { formatGbp } from "@/lib/salary";
 import {
   APPLICATION_STATUSES,
   APPLICATION_STATUS_LABELS,
@@ -32,17 +40,29 @@ function Panel({
 
 export default async function AnalyticsPage() {
   const user = await requireUser();
-  const applications = await prisma.application.findMany({
-    where: { userId: user.id },
-    select: {
-      status: true,
-      createdAt: true,
-      appliedAt: true,
-      source: true,
-      rejectionReason: true,
-      statusChanges: { select: { fromStatus: true, toStatus: true, changedAt: true } },
-    },
-  });
+  const [applications, profile] = await Promise.all([
+    prisma.application.findMany({
+      where: { userId: user.id },
+      select: {
+        status: true,
+        createdAt: true,
+        appliedAt: true,
+        source: true,
+        rejectionReason: true,
+        salaryNotes: true,
+        salaryMin: true,
+        salaryMax: true,
+        salaryExpected: true,
+        offerSalary: true,
+        offerSalaryAmount: true,
+        statusChanges: { select: { fromStatus: true, toStatus: true, changedAt: true } },
+      },
+    }),
+    prisma.profile.findUnique({
+      where: { userId: user.id },
+      select: { targetSalary: true },
+    }),
+  ]);
 
   const now = new Date();
   const summary = rates(applications);
@@ -58,6 +78,7 @@ export default async function AnalyticsPage() {
     count: applications.filter((a) => a.status === status).length,
   })).filter((s) => s.count > 0);
   const sources = sourceBreakdown(applications);
+  const salaries = salaryAnalytics(applications, profile?.targetSalary ?? null);
   const rejectionCounts = applications
     .filter((app) => app.status === "REJECTED" || app.rejectionReason)
     .reduce<Record<string, number>>((counts, app) => {
@@ -127,6 +148,41 @@ export default async function AnalyticsPage() {
                   ))}
                 </tbody>
               </table>
+            </Panel>
+
+            <Panel
+              title="Salary figures"
+              description="Averages from posting ranges, expected pay, and offers."
+              className="lg:col-span-2"
+            >
+              {salaries.withFigures === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Add salary figures on applications to see pay averages.
+                </p>
+              ) : (
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <li className="rounded-lg border p-3">
+                    <p className="text-sm text-muted-foreground">Average posting</p>
+                    <p className="text-2xl font-bold tabular-nums">{formatGbp(salaries.averagePosting)}</p>
+                  </li>
+                  <li className="rounded-lg border p-3">
+                    <p className="text-sm text-muted-foreground">Average expected</p>
+                    <p className="text-2xl font-bold tabular-nums">{formatGbp(salaries.averageExpected)}</p>
+                  </li>
+                  <li className="rounded-lg border p-3">
+                    <p className="text-sm text-muted-foreground">Average offer</p>
+                    <p className="text-2xl font-bold tabular-nums">{formatGbp(salaries.averageOffer)}</p>
+                  </li>
+                  <li className="rounded-lg border p-3">
+                    <p className="text-sm text-muted-foreground">Meet target</p>
+                    <p className="text-2xl font-bold tabular-nums">
+                      {salaries.meetingTarget == null
+                        ? "—"
+                        : `${salaries.meetingTarget} / ${salaries.withFigures}`}
+                    </p>
+                  </li>
+                </ul>
+              )}
             </Panel>
 
             <Panel title="Pipeline funnel" description="How many applications reached each stage.">

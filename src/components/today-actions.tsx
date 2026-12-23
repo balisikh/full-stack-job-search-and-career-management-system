@@ -4,6 +4,7 @@ import {
   completeContactFollowUp,
   snoozeApplicationFollowUp,
   snoozeContactFollowUp,
+  snoozeReminder,
 } from "@/app/actions/today";
 import { Button } from "@/components/ui/button";
 
@@ -20,6 +21,21 @@ export function MarkReminderDoneButton({ reminderId }: { reminderId: string }) {
         Mark done
       </Button>
     </form>
+  );
+}
+
+export function SnoozeReminderButtons({ reminderId }: { reminderId: string }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <MarkReminderDoneButton reminderId={reminderId} />
+      {SNOOZE_OPTIONS.map((option) => (
+        <form key={option.days} action={snoozeReminder.bind(null, reminderId, option.days)}>
+          <Button type="submit" variant="outline" size="sm">
+            {option.label}
+          </Button>
+        </form>
+      ))}
+    </div>
   );
 }
 

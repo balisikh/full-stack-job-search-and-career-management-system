@@ -32,6 +32,18 @@ export function InterviewForm({ applicationId }: { applicationId: string }) {
         <Input id="type" name="type" placeholder="Phone, technical, onsite…" />
       </div>
       <div className="space-y-2">
+        <Label htmlFor="interviewer">Interviewer</Label>
+        <Input id="interviewer" name="interviewer" />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="location">Location</Label>
+        <Input id="location" name="location" placeholder="Office, video call…" />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="meetingUrl">Meeting link</Label>
+        <Input id="meetingUrl" name="meetingUrl" type="url" placeholder="https://" />
+      </div>
+      <div className="space-y-2">
         <Label htmlFor="notes">Notes</Label>
         <Textarea id="notes" name="notes" rows={3} />
       </div>

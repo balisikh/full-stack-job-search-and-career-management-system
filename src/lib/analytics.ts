@@ -1,6 +1,7 @@
 import type { ApplicationSource, ApplicationStatus } from "@prisma/client";
 import { startOfWeek, subWeeks } from "date-fns";
 import { APPLICATION_SOURCE_LABELS, APPLICATION_SOURCES } from "@/lib/application-source";
+import { resolvedSalaryFigures } from "@/lib/salary";
 
 export type AnalyticsApplication = {
   status: ApplicationStatus;
@@ -108,6 +109,51 @@ export function sourceBreakdown(apps: AnalyticsApplication[]) {
       };
     })
     .sort((a, b) => b.total - a.total || a.label.localeCompare(b.label));
+}
+
+export type AnalyticsSalaryApplication = {
+  salaryNotes?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryExpected?: number | null;
+  offerSalary?: string | null;
+  offerSalaryAmount?: number | null;
+};
+
+function average(values: number[]) {
+  if (values.length === 0) return null;
+  return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+}
+
+export function salaryAnalytics(apps: AnalyticsSalaryApplication[], targetSalary: number | null) {
+  const figures = apps.map((app) => resolvedSalaryFigures(app));
+  const posting = figures
+    .map((item) => item.max ?? item.min)
+    .filter((value): value is number => value != null);
+  const expected = figures
+    .map((item) => item.expected)
+    .filter((value): value is number => value != null);
+  const offered = figures
+    .map((item) => item.offered)
+    .filter((value): value is number => value != null);
+  const withFigures = figures.filter(
+    (item) => item.min != null || item.max != null || item.expected != null || item.offered != null,
+  ).length;
+  const meetingTarget =
+    targetSalary == null
+      ? null
+      : figures.filter((item) => {
+          const comparison = item.offered ?? item.max ?? item.expected ?? item.min;
+          return comparison != null && comparison >= targetSalary;
+        }).length;
+
+  return {
+    withFigures,
+    averagePosting: average(posting),
+    averageExpected: average(expected),
+    averageOffer: average(offered),
+    meetingTarget,
+  };
 }
 
 export function averageDaysInStage(apps: AnalyticsApplication[]) {

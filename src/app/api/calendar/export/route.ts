@@ -35,7 +35,10 @@ export async function GET() {
       uid: `interview-${interview.id}@career-compass`,
       start: interview.scheduledAt,
       summary: `Interview: ${interview.application.title} · ${interview.application.company.name}`,
-      description: interview.type ?? undefined,
+      description: [interview.type, interview.interviewer, interview.meetingUrl]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+      location: interview.location ?? interview.meetingUrl ?? undefined,
     })),
     ...followUps.flatMap((app) =>
       app.followUpAt

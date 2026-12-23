@@ -4,6 +4,7 @@ import {
   funnel,
   highestStageReached,
   rates,
+  salaryAnalytics,
   sourceBreakdown,
   weeklyApplied,
   type AnalyticsApplication,
@@ -89,5 +90,20 @@ describe("analytics", () => {
     expect(byStatus.SAVED).toMatchObject({ averageDays: 1, samples: 2 });
     expect(byStatus.APPLIED).toMatchObject({ averageDays: 4, samples: 2 });
     expect(byStatus.REJECTED).toBeUndefined();
+  });
+
+  it("averages posting, expected, and offer salaries", () => {
+    const summary = salaryAnalytics(
+      [
+        { salaryMin: 80000, salaryMax: 95000, salaryExpected: 90000, offerSalaryAmount: 92000 },
+        { salaryNotes: "£70,000 – £85,000" },
+      ],
+      85000,
+    );
+    expect(summary.averagePosting).toBe(90000);
+    expect(summary.averageExpected).toBe(90000);
+    expect(summary.averageOffer).toBe(92000);
+    expect(summary.meetingTarget).toBe(2);
+    expect(summary.withFigures).toBe(2);
   });
 });

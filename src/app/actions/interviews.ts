@@ -5,19 +5,42 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { syncInterviewReminder } from "@/lib/auto-reminders";
+import { parseMeetingUrl } from "@/lib/interview-details";
 
 const interviewSchema = z.object({
   applicationId: z.string().min(1),
   scheduledAt: z.string().min(1),
   type: z.string().optional(),
+  location: z.string().optional(),
+  meetingUrl: z.string().optional(),
+  interviewer: z.string().optional(),
   notes: z.string().optional(),
 });
 
 const interviewUpdateSchema = z.object({
   scheduledAt: z.string().min(1),
   type: z.string().optional(),
+  location: z.string().optional(),
+  meetingUrl: z.string().optional(),
+  interviewer: z.string().optional(),
   notes: z.string().optional(),
 });
+
+function readInterviewPlace(input: {
+  location?: string;
+  meetingUrl?: string;
+  interviewer?: string;
+}) {
+  const meetingUrl = input.meetingUrl?.trim() ? parseMeetingUrl(input.meetingUrl) : null;
+  if (input.meetingUrl?.trim() && !meetingUrl) {
+    return { error: "Meeting link must be a valid http or https URL." };
+  }
+  return {
+    location: input.location?.trim() || null,
+    meetingUrl,
+    interviewer: input.interviewer?.trim() || null,
+  };
+}
 
 const debriefSchema = z.object({
   debriefQuestions: z.string().optional(),
@@ -38,9 +61,15 @@ export async function createInterview(formData: FormData) {
     applicationId: formData.get("applicationId"),
     scheduledAt: formData.get("scheduledAt"),
     type: formData.get("type") || undefined,
+    location: formData.get("location") || undefined,
+    meetingUrl: formData.get("meetingUrl") || undefined,
+    interviewer: formData.get("interviewer") || undefined,
     notes: formData.get("notes") || undefined,
   });
   if (!parsed.success) return { error: "Scheduled time is required." };
+
+  const place = readInterviewPlace(parsed.data);
+  if ("error" in place) return { error: place.error };
 
   const app = await prisma.application.findFirst({
     where: { id: parsed.data.applicationId, userId: user.id },
@@ -53,6 +82,9 @@ export async function createInterview(formData: FormData) {
       applicationId: parsed.data.applicationId,
       scheduledAt: new Date(parsed.data.scheduledAt),
       type: parsed.data.type?.trim() || null,
+      location: place.location,
+      meetingUrl: place.meetingUrl,
+      interviewer: place.interviewer,
       notes: parsed.data.notes?.trim() || null,
     },
   });
@@ -83,15 +115,24 @@ export async function updateInterview(id: string, formData: FormData) {
   const parsed = interviewUpdateSchema.safeParse({
     scheduledAt: formData.get("scheduledAt"),
     type: formData.get("type") || undefined,
+    location: formData.get("location") || undefined,
+    meetingUrl: formData.get("meetingUrl") || undefined,
+    interviewer: formData.get("interviewer") || undefined,
     notes: formData.get("notes") || undefined,
   });
   if (!parsed.success) return { error: "Scheduled time is required." };
+
+  const place = readInterviewPlace(parsed.data);
+  if ("error" in place) return { error: place.error };
 
   const interview = await prisma.interview.update({
     where: { id },
     data: {
       scheduledAt: new Date(parsed.data.scheduledAt),
       type: parsed.data.type?.trim() || null,
+      location: place.location,
+      meetingUrl: place.meetingUrl,
+      interviewer: place.interviewer,
       notes: parsed.data.notes?.trim() || null,
     },
   });

@@ -6,13 +6,20 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { findOrCreateCompany } from "@/lib/companies";
 import { findDuplicateApplication } from "@/lib/duplicates";
+import { catalogJobToWebJob } from "@/lib/catalog-jobs";
 import { formatWebJobDescription, getWebJob } from "@/lib/web-jobs";
 import { applyProfileDefaults } from "@/lib/profile-defaults";
 import { salaryFieldsFromForm } from "@/lib/salary";
 
 export async function saveWebJob(slug: string) {
   const user = await requireUser();
-  const job = getWebJob(slug);
+  const catalogJob = getWebJob(slug);
+  const ownedJob = catalogJob
+    ? null
+    : await prisma.catalogJob.findFirst({
+        where: { userId: user.id, slug },
+      });
+  const job = catalogJob ?? (ownedJob ? catalogJobToWebJob(ownedJob) : null);
   if (!job) {
     return { error: "That job is no longer in the catalog." };
   }

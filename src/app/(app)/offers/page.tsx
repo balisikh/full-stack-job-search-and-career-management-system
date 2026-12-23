@@ -11,6 +11,7 @@ import { formatUkDateTime } from "@/lib/format";
 import { formatGbp, resolvedSalaryFigures } from "@/lib/salary";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
+import { OfferDecisionButtons } from "@/components/offer-decision-buttons";
 import {
   Table,
   TableBody,
@@ -73,6 +74,7 @@ export default async function OffersPage() {
                 <TableHead>Sponsorship</TableHead>
                 <TableHead>Deadline</TableHead>
                 <TableHead>Notes</TableHead>
+                <TableHead>Decision</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -113,6 +115,13 @@ export default async function OffersPage() {
                     {offer.offerDeadline ? formatUkDateTime(offer.offerDeadline) : "—"}
                   </TableCell>
                   <TableCell className="max-w-56 truncate">{offer.offerNotes ?? "—"}</TableCell>
+                  <TableCell>
+                    {offer.status === "OFFER" ? (
+                      <OfferDecisionButtons applicationId={offer.id} />
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
                 </TableRow>
                 );
               })}

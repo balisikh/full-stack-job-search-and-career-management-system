@@ -2,10 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
+import { catalogJobToWebJob } from "@/lib/catalog-jobs";
 import { formatWebJobDescription, getWebJob } from "@/lib/web-jobs";
 import { matchSkills } from "@/lib/tech";
 import { PageHeading } from "@/components/page-heading";
 import { SaveJobButton } from "@/components/save-job-button";
+import { DeleteCatalogJobButton } from "@/components/delete-catalog-job-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +24,13 @@ export default async function JobDetailPage({
 }) {
   const user = await requireUser();
   const { slug } = await params;
-  const job = getWebJob(slug);
+  const catalogJob = getWebJob(slug);
+  const ownedJob = catalogJob
+    ? null
+    : await prisma.catalogJob.findFirst({
+        where: { userId: user.id, slug },
+      });
+  const job = catalogJob ?? (ownedJob ? catalogJobToWebJob(ownedJob) : null);
   if (!job) notFound();
 
   const existing = await prisma.application.findFirst({
@@ -68,6 +76,7 @@ export default async function JobDetailPage({
             ) : (
               <SaveJobButton slug={job.slug} />
             )}
+            {ownedJob ? <DeleteCatalogJobButton jobId={ownedJob.id} /> : null}
           </div>
         }
       />
@@ -79,6 +88,7 @@ export default async function JobDetailPage({
       </p>
 
       <div className="flex flex-wrap gap-2 text-sm">
+        {ownedJob ? <Badge variant="secondary">Your job</Badge> : null}
         <Badge variant="secondary">{WORKPLACE_LABELS[job.workplace]}</Badge>
         <Badge variant="secondary">{EMPLOYMENT_TYPE_LABELS[job.employmentType]}</Badge>
         <Badge variant="secondary">{job.salaryNotes}</Badge>

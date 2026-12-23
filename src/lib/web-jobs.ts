@@ -870,12 +870,13 @@ export function filterWebJobs(
   role: string,
   workplace = "",
   minSalary = 0,
+  jobs: WebJob[] = WEB_JOBS,
 ): WebJob[] {
   const q = query.trim().toLowerCase();
   const selectedRole = role.trim().toLowerCase();
   const selectedWorkplace = workplace.trim().toUpperCase();
 
-  return WEB_JOBS.filter((job) => {
+  return jobs.filter((job) => {
     const matchesRole = !selectedRole || job.title.toLowerCase() === selectedRole;
     if (!matchesRole) return false;
     if (selectedWorkplace && job.workplace !== selectedWorkplace) return false;

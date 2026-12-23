@@ -19,6 +19,9 @@ export function InterviewItem({
     scheduledAtLabel: string;
     scheduledAtLocal: string;
     type: string | null;
+    location: string | null;
+    meetingUrl: string | null;
+    interviewer: string | null;
     notes: string | null;
     debriefQuestions: string | null;
     debriefWentWell: string | null;
@@ -59,6 +62,31 @@ export function InterviewItem({
             />
           </div>
           <div className="space-y-1.5">
+            <Label htmlFor={`interviewer-${interview.id}`}>Interviewer</Label>
+            <Input
+              id={`interviewer-${interview.id}`}
+              name="interviewer"
+              defaultValue={interview.interviewer ?? ""}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`location-${interview.id}`}>Location</Label>
+            <Input
+              id={`location-${interview.id}`}
+              name="location"
+              defaultValue={interview.location ?? ""}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`meeting-${interview.id}`}>Meeting link</Label>
+            <Input
+              id={`meeting-${interview.id}`}
+              name="meetingUrl"
+              type="url"
+              defaultValue={interview.meetingUrl ?? ""}
+            />
+          </div>
+          <div className="space-y-1.5">
             <Label htmlFor={`notes-${interview.id}`}>Notes</Label>
             <Textarea
               id={`notes-${interview.id}`}
@@ -85,6 +113,22 @@ export function InterviewItem({
         <>
           <p className="font-medium">{interview.scheduledAtLabel}</p>
           {interview.type && <p className="text-muted-foreground">{interview.type}</p>}
+          {interview.interviewer && (
+            <p className="text-muted-foreground">Interviewer: {interview.interviewer}</p>
+          )}
+          {interview.location && <p className="text-muted-foreground">{interview.location}</p>}
+          {interview.meetingUrl && (
+            <p>
+              <a
+                href={interview.meetingUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                Join meeting
+              </a>
+            </p>
+          )}
           {interview.notes && <p className="mt-1 whitespace-pre-wrap">{interview.notes}</p>}
           <InterviewDebriefForm
             key={`${interview.id}-${interview.debriefRating ?? ""}-${interview.debriefNextStep ?? ""}`}

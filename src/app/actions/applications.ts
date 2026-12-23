@@ -315,6 +315,14 @@ export async function updateApplicationStatus(
   revalidateApplicationPaths(id);
 }
 
+export async function decideOffer(
+  id: string,
+  decision: "ACCEPTED" | "WITHDRAWN",
+): Promise<void> {
+  if (decision !== "ACCEPTED" && decision !== "WITHDRAWN") return;
+  await updateApplicationStatus(id, decision);
+}
+
 export async function deleteApplication(id: string): Promise<void> {
   const user = await requireUser();
   const existing = await getOwnedApplication(user.id, id);

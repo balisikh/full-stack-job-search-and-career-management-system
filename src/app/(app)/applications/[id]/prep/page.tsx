@@ -79,8 +79,22 @@ export default async function InterviewPrepPage({
                 <p>
                   {formatUkDateTime(interview.scheduledAt)}
                   {interview.type ? ` · ${interview.type}` : ""}
+                  {interview.interviewer ? ` · ${interview.interviewer}` : ""}
+                  {interview.location ? ` · ${interview.location}` : ""}
                   {interview.notes ? ` · ${interview.notes}` : ""}
                 </p>
+                {interview.meetingUrl && (
+                  <p>
+                    <a
+                      href={interview.meetingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline"
+                    >
+                      Join meeting
+                    </a>
+                  </p>
+                )}
                 {interview.debriefNextStep && (
                   <p className="text-muted-foreground">Next step: {interview.debriefNextStep}</p>
                 )}
