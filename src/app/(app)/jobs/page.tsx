@@ -17,6 +17,7 @@ import { selectClass } from "@/lib/form-styles";
 import { cn } from "@/lib/utils";
 import { CatalogJobForm } from "@/components/catalog-job-form";
 import { DeleteCatalogJobButton } from "@/components/delete-catalog-job-button";
+import { SaveJobButton } from "@/components/save-job-button";
 
 export default async function JobsPage({
   searchParams,
@@ -282,6 +283,16 @@ export default async function JobsPage({
                         className={cn(buttonVariants({ variant: "default" }))}
                       >
                         Open application
+                      </Link>
+                    ) : (
+                      <SaveJobButton slug={job.slug} />
+                    )}
+                    {customId ? (
+                      <Link
+                        href={`/jobs/${job.slug}`}
+                        className={cn(buttonVariants({ variant: "outline" }))}
+                      >
+                        Edit job
                       </Link>
                     ) : null}
                     {customId ? <DeleteCatalogJobButton jobId={customId} /> : null}

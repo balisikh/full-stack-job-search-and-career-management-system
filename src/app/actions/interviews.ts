@@ -191,6 +191,9 @@ export async function saveInterviewDebrief(id: string, formData: FormData) {
 
   revalidatePath(`/applications/${existing.applicationId}`);
   revalidatePath(`/applications/${existing.applicationId}/prep`);
+  revalidatePath("/today");
+  revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 

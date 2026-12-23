@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { deleteReminder, toggleReminderDone, updateReminder } from "@/app/actions/reminders";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
+import { SnoozeReminderButtons } from "@/components/today-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -109,33 +110,38 @@ export function ReminderItem({
           </div>
         </form>
       ) : (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className={reminder.done ? "opacity-60 line-through" : ""}>
-            <p className="font-medium">{reminder.title}</p>
-            <p className="text-sm text-muted-foreground">{reminder.dueAtLabel}</p>
-            {reminder.applicationTitle && (
-              <p className="text-xs text-muted-foreground">App: {reminder.applicationTitle}</p>
-            )}
-            {reminder.contactName && (
-              <p className="text-xs text-muted-foreground">Contact: {reminder.contactName}</p>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <form action={toggleReminderDone.bind(null, reminder.id, !reminder.done)}>
-              <Button type="submit" variant="outline" size="sm">
-                {reminder.done ? "Mark open" : "Mark done"}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className={reminder.done ? "opacity-60 line-through" : ""}>
+              <p className="font-medium">{reminder.title}</p>
+              <p className="text-sm text-muted-foreground">{reminder.dueAtLabel}</p>
+              {reminder.applicationTitle && (
+                <p className="text-xs text-muted-foreground">App: {reminder.applicationTitle}</p>
+              )}
+              {reminder.contactName && (
+                <p className="text-xs text-muted-foreground">Contact: {reminder.contactName}</p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <form action={toggleReminderDone.bind(null, reminder.id, !reminder.done)}>
+                <Button type="submit" variant="outline" size="sm">
+                  {reminder.done ? "Mark open" : "Mark done"}
+                </Button>
+              </form>
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+                Edit
               </Button>
-            </form>
-            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
-              Edit
-            </Button>
-            <ConfirmDeleteButton
-              action={async () => {
-                await deleteReminder(reminder.id);
-              }}
-              confirmMessage="Delete this reminder?"
-            />
+              <ConfirmDeleteButton
+                action={async () => {
+                  await deleteReminder(reminder.id);
+                }}
+                confirmMessage="Delete this reminder?"
+              />
+            </div>
           </div>
+          {!reminder.done ? (
+            <SnoozeReminderButtons reminderId={reminder.id} showDone={false} />
+          ) : null}
         </div>
       )}
     </li>

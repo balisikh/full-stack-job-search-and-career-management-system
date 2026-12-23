@@ -11,6 +11,7 @@ import {
 } from "@/lib/constants";
 import { computeGoalProgress, GOAL_TYPE_LABELS } from "@/lib/goals";
 import { formatUkDateTime } from "@/lib/format";
+import { interviewNeedsDebrief } from "@/lib/interview-debrief";
 import { cn } from "@/lib/utils";
 import { PageHeading } from "@/components/page-heading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,11 +28,22 @@ const STAT_ICONS: Partial<Record<ApplicationStatus, LucideIcon>> = {
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
+  const now = new Date();
+  const weekStart = startOfWeek(now, { weekStartsOn: 1 });
   const weekEnd = addDays(weekStart, 7);
 
-  const [pipelineCounts, appliedThisWeek, goals, interviews, reminders, followUps] =
-    await Promise.all([
+  const [
+    pipelineCounts,
+    appliedThisWeek,
+    goals,
+    interviews,
+    reminders,
+    followUps,
+    overdueReminders,
+    overdueFollowUps,
+    overdueContacts,
+    pastInterviews,
+  ] = await Promise.all([
       prisma.application.groupBy({
         by: ["status"],
         where: { userId: user.id, status: { in: ACTIVE_PIPELINE_STATUSES } },
@@ -51,27 +63,62 @@ export default async function DashboardPage() {
       prisma.interview.findMany({
         where: {
           application: { userId: user.id },
-          scheduledAt: { gte: new Date() },
+          scheduledAt: { gte: now },
         },
         include: { application: { include: { company: true } } },
         orderBy: { scheduledAt: "asc" },
         take: 5,
       }),
       prisma.reminder.findMany({
-        where: { userId: user.id, done: false, dueAt: { gte: new Date() } },
+        where: { userId: user.id, done: false, dueAt: { gte: now } },
         orderBy: { dueAt: "asc" },
         take: 5,
       }),
       prisma.application.findMany({
         where: {
           userId: user.id,
-          followUpAt: { gte: new Date() },
+          followUpAt: { gte: now },
         },
         include: { company: true },
         orderBy: { followUpAt: "asc" },
         take: 5,
       }),
+      prisma.reminder.findMany({
+        where: { userId: user.id, done: false, dueAt: { lt: now } },
+        orderBy: { dueAt: "asc" },
+        take: 8,
+      }),
+      prisma.application.findMany({
+        where: {
+          userId: user.id,
+          followUpAt: { lt: now },
+          status: { in: ACTIVE_PIPELINE_STATUSES },
+        },
+        include: { company: true },
+        orderBy: { followUpAt: "asc" },
+        take: 8,
+      }),
+      prisma.contact.findMany({
+        where: { userId: user.id, nextFollowUpAt: { lt: now } },
+        include: { company: true },
+        orderBy: { nextFollowUpAt: "asc" },
+        take: 8,
+      }),
+      prisma.interview.findMany({
+        where: {
+          application: { userId: user.id },
+          scheduledAt: { lt: now },
+        },
+        include: { application: { include: { company: true } } },
+        orderBy: { scheduledAt: "desc" },
+      }),
     ]);
+  const overdueDebriefs = pastInterviews.filter((interview) => interviewNeedsDebrief(interview, now));
+  const overdueCount =
+    overdueDebriefs.length +
+    overdueFollowUps.length +
+    overdueContacts.length +
+    overdueReminders.length;
 
   const goalProgress = await Promise.all(
     goals.map(async (goal) => ({
@@ -178,6 +225,61 @@ export default async function DashboardPage() {
                 </p>
               </div>
             ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Overdue</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {overdueCount === 0 && (
+              <p className="text-sm text-muted-foreground">Nothing overdue.</p>
+            )}
+            {overdueDebriefs.map((interview) => (
+              <p key={interview.id} className="text-sm">
+                Debrief:{" "}
+                <Link href={`/applications/${interview.applicationId}`} className="underline">
+                  {interview.application.title}
+                </Link>{" "}
+                · {interview.application.company.name} · {formatUkDateTime(interview.scheduledAt)}
+              </p>
+            ))}
+            {overdueFollowUps.map((application) => (
+              <p key={application.id} className="text-sm">
+                Follow up:{" "}
+                <Link href={`/applications/${application.id}`} className="underline">
+                  {application.title}
+                </Link>{" "}
+                · {application.company.name} ·{" "}
+                {application.followUpAt ? formatUkDateTime(application.followUpAt) : ""}
+              </p>
+            ))}
+            {overdueContacts.map((contact) => (
+              <p key={contact.id} className="text-sm">
+                Contact:{" "}
+                <Link href={`/contacts/${contact.id}`} className="underline">
+                  {contact.name}
+                </Link>
+                {contact.company ? ` · ${contact.company.name}` : ""} ·{" "}
+                {contact.nextFollowUpAt ? formatUkDateTime(contact.nextFollowUpAt) : ""}
+              </p>
+            ))}
+            {overdueReminders.map((reminder) => (
+              <p key={reminder.id} className="text-sm">
+                <Link href="/reminders" className="underline">
+                  {reminder.title}
+                </Link>{" "}
+                · {formatUkDateTime(reminder.dueAt)}
+              </p>
+            ))}
+            {overdueCount > 0 && (
+              <p className="text-sm">
+                <Link href="/today" className="underline">
+                  Open Today
+                </Link>
+              </p>
+            )}
           </CardContent>
         </Card>
 

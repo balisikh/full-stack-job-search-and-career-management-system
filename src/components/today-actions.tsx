@@ -24,10 +24,16 @@ export function MarkReminderDoneButton({ reminderId }: { reminderId: string }) {
   );
 }
 
-export function SnoozeReminderButtons({ reminderId }: { reminderId: string }) {
+export function SnoozeReminderButtons({
+  reminderId,
+  showDone = true,
+}: {
+  reminderId: string;
+  showDone?: boolean;
+}) {
   return (
     <div className="flex flex-wrap gap-2">
-      <MarkReminderDoneButton reminderId={reminderId} />
+      {showDone ? <MarkReminderDoneButton reminderId={reminderId} /> : null}
       {SNOOZE_OPTIONS.map((option) => (
         <form key={option.days} action={snoozeReminder.bind(null, reminderId, option.days)}>
           <Button type="submit" variant="outline" size="sm">

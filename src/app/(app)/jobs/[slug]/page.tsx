@@ -8,6 +8,7 @@ import { matchSkills } from "@/lib/tech";
 import { PageHeading } from "@/components/page-heading";
 import { SaveJobButton } from "@/components/save-job-button";
 import { DeleteCatalogJobButton } from "@/components/delete-catalog-job-button";
+import { CatalogJobForm } from "@/components/catalog-job-form";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -157,6 +158,33 @@ export default async function JobDetailPage({
           </ul>
         </CardContent>
       </Card>
+
+      {ownedJob ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Edit this catalog job</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CatalogJobForm
+              job={{
+                id: ownedJob.id,
+                title: ownedJob.title,
+                company: ownedJob.company,
+                location: ownedJob.location,
+                workplace: ownedJob.workplace,
+                employmentType: ownedJob.employmentType,
+                salaryNotes: ownedJob.salaryNotes,
+                experience: ownedJob.experience,
+                skills: ownedJob.skills,
+                duties: ownedJob.duties,
+                responsibilities: ownedJob.responsibilities,
+                summary: ownedJob.summary,
+                applyUrl: ownedJob.applyUrl,
+              }}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/db";
 import { ACTIVE_PIPELINE_STATUSES } from "@/lib/constants";
+import { interviewNeedsDebrief } from "@/lib/interview-debrief";
 
 export async function countOverdueItems(userId: string, now = new Date()) {
-  const [followUps, reminders, contacts] = await Promise.all([
+  const [followUps, reminders, contacts, interviews] = await Promise.all([
     prisma.application.count({
       where: {
         userId,
@@ -16,7 +17,21 @@ export async function countOverdueItems(userId: string, now = new Date()) {
     prisma.contact.count({
       where: { userId, nextFollowUpAt: { lt: now } },
     }),
+    prisma.interview.findMany({
+      where: {
+        application: { userId },
+        scheduledAt: { lt: now },
+      },
+      select: {
+        scheduledAt: true,
+        debriefQuestions: true,
+        debriefWentWell: true,
+        debriefNextStep: true,
+        debriefRating: true,
+      },
+    }),
   ]);
 
-  return followUps + reminders + contacts;
+  const debriefs = interviews.filter((interview) => interviewNeedsDebrief(interview, now)).length;
+  return followUps + reminders + contacts + debriefs;
 }

@@ -4,8 +4,13 @@ import { prisma } from "@/lib/db";
 import { formatUkDateTime } from "@/lib/format";
 import {
   addDaysToKey,
+  addMonthsToKey,
   formatLondonDay,
+  formatLondonDayNumber,
+  formatLondonMonth,
   londonDateKey,
+  monthGridKeys,
+  monthStartFromParam,
   startOfLondonWeek,
   weekKeys,
 } from "@/lib/london";
@@ -25,16 +30,20 @@ type CalendarEvent = {
 export default async function CalendarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ week?: string }>;
+  searchParams: Promise<{ week?: string; view?: string; month?: string }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
+  const monthView = params.view === "month";
   const weekStart =
     params.week && /^\d{4}-\d{2}-\d{2}$/.test(params.week)
       ? params.week
       : startOfLondonWeek();
-  const days = weekKeys(weekStart);
-  const weekEnd = addDaysToKey(weekStart, 6);
+  const monthStart = monthStartFromParam(params.month);
+  const days = monthView ? monthGridKeys(monthStart) : weekKeys(weekStart);
+  const rangeStart = days[0] ?? weekStart;
+  const rangeEnd = days[days.length - 1] ?? addDaysToKey(weekStart, 6);
+  const monthKey = monthStart.slice(0, 7);
 
   const [interviews, followUps, reminders, offers, assessments, contacts] = await Promise.all([
     prisma.interview.findMany({
@@ -141,7 +150,7 @@ export default async function CalendarPage({
           ]
         : [],
     ),
-  ].filter((event) => event.dateKey >= weekStart && event.dateKey <= weekEnd);
+  ].filter((event) => event.dateKey >= rangeStart && event.dateKey <= rangeEnd);
 
   return (
     <div className="space-y-6">
@@ -156,33 +165,89 @@ export default async function CalendarPage({
             >
               Download calendar
             </a>
-            <Link
-              href={`/calendar?week=${addDaysToKey(weekStart, -7)}`}
-              className={cn(buttonVariants({ variant: "outline" }))}
-            >
-              Previous week
-            </Link>
-            <Link href="/calendar" className={cn(buttonVariants({ variant: "outline" }))}>
-              This week
-            </Link>
-            <Link
-              href={`/calendar?week=${addDaysToKey(weekStart, 7)}`}
-              className={cn(buttonVariants({ variant: "outline" }))}
-            >
-              Next week
-            </Link>
+            {monthView ? (
+              <>
+                <Link
+                  href={`/calendar?view=month&month=${addMonthsToKey(monthStart, -1).slice(0, 7)}`}
+                  className={cn(buttonVariants({ variant: "outline" }))}
+                >
+                  Previous month
+                </Link>
+                <Link
+                  href="/calendar?view=month"
+                  className={cn(buttonVariants({ variant: "outline" }))}
+                >
+                  This month
+                </Link>
+                <Link
+                  href={`/calendar?view=month&month=${addMonthsToKey(monthStart, 1).slice(0, 7)}`}
+                  className={cn(buttonVariants({ variant: "outline" }))}
+                >
+                  Next month
+                </Link>
+                <Link href="/calendar" className={cn(buttonVariants({ variant: "outline" }))}>
+                  Week view
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href={`/calendar?week=${addDaysToKey(weekStart, -7)}`}
+                  className={cn(buttonVariants({ variant: "outline" }))}
+                >
+                  Previous week
+                </Link>
+                <Link href="/calendar" className={cn(buttonVariants({ variant: "outline" }))}>
+                  This week
+                </Link>
+                <Link
+                  href={`/calendar?week=${addDaysToKey(weekStart, 7)}`}
+                  className={cn(buttonVariants({ variant: "outline" }))}
+                >
+                  Next week
+                </Link>
+                <Link
+                  href="/calendar?view=month"
+                  className={cn(buttonVariants({ variant: "outline" }))}
+                >
+                  Month view
+                </Link>
+              </>
+            )}
           </div>
         }
       />
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
+      {monthView ? (
+        <p className="text-sm font-medium">{formatLondonMonth(monthStart)}</p>
+      ) : null}
+
+      <div
+        className={
+          monthView
+            ? "grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
+            : "grid gap-3 md:grid-cols-2 xl:grid-cols-7"
+        }
+      >
         {days.map((day) => {
           const dayEvents = events
             .filter((event) => event.dateKey === day)
             .sort((a, b) => a.when.getTime() - b.when.getTime());
+          const outsideMonth = monthView && !day.startsWith(monthKey);
           return (
-            <section key={day} className="rounded-xl border bg-card p-3 shadow-xs">
-              <h2 className="text-sm font-semibold">{formatLondonDay(day)}</h2>
+            <section
+              key={day}
+              className={cn(
+                "rounded-xl border bg-card p-3 shadow-xs",
+                outsideMonth && "opacity-60",
+              )}
+            >
+              <h2 className="text-sm font-semibold">
+                {monthView ? formatLondonDayNumber(day) : formatLondonDay(day)}
+              </h2>
+              {monthView ? (
+                <p className="text-xs text-muted-foreground">{formatLondonDay(day)}</p>
+              ) : null}
               <ul className="mt-3 space-y-2">
                 {dayEvents.length === 0 && (
                   <li className="text-xs text-muted-foreground">No events</li>

@@ -52,6 +52,25 @@ export async function createCatalogJob(formData: FormData) {
   return { success: true };
 }
 
+export async function updateCatalogJob(id: string, formData: FormData) {
+  const user = await requireUser();
+  const job = await prisma.catalogJob.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!job) return { error: "Job not found." };
+
+  const parsed = parseCatalogJobForm(formData);
+  if ("error" in parsed) return { error: parsed.error };
+
+  await prisma.catalogJob.update({
+    where: { id },
+    data: parsed.data,
+  });
+
+  revalidateCatalogPaths(job.slug);
+  return { success: true };
+}
+
 export async function deleteCatalogJob(id: string) {
   const user = await requireUser();
   const job = await prisma.catalogJob.findFirst({
