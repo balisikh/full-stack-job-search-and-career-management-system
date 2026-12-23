@@ -129,7 +129,7 @@ export default async function CalendarPage({
               id: `assessment-${app.id}`,
               dateKey: londonDateKey(app.assessmentDeadline),
               when: app.assessmentDeadline,
-              label: `${app.title} · ${app.company.name}`,
+              label: `${app.assessmentType ? `${app.assessmentType} · ` : ""}${app.title} · ${app.company.name}`,
               href: `/applications/${app.id}`,
               kind: "Assessment deadline",
             },

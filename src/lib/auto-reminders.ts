@@ -64,8 +64,10 @@ export async function syncApplicationDeadlineReminders(input: {
   companyName: string;
   offerDeadline: Date | null;
   assessmentDeadline: Date | null;
+  assessmentType?: string | null;
 }) {
   const label = `${input.title} · ${input.companyName}`;
+  const assessmentName = input.assessmentType?.trim() || "Assessment";
   await syncSourceReminder({
     userId: input.userId,
     applicationId: input.applicationId,
@@ -79,7 +81,7 @@ export async function syncApplicationDeadlineReminders(input: {
     applicationId: input.applicationId,
     sourceKind: REMINDER_SOURCE.ASSESSMENT,
     sourceId: input.applicationId,
-    title: `Assessment deadline: ${label}`,
+    title: `${assessmentName} deadline: ${label}`,
     dueAt: input.assessmentDeadline,
   });
 }

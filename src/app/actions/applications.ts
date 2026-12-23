@@ -27,6 +27,7 @@ import {
   SPONSORSHIP_OPTIONS,
   WORKPLACES,
 } from "@/lib/constants";
+import { isHttpUrl } from "@/lib/assessment";
 
 const applicationSchema = z.object({
   title: z.string().min(1).max(200),
@@ -50,6 +51,13 @@ const applicationSchema = z.object({
   offerNotes: z.string().optional(),
   offerDeadline: z.string().optional(),
   assessmentDeadline: z.string().optional(),
+  assessmentType: z.string().max(120).optional(),
+  assessmentUrl: z
+    .string()
+    .optional()
+    .or(z.literal(""))
+    .refine((value) => !value || isHttpUrl(value)),
+  assessmentNotes: z.string().optional(),
   coverLetter: z.string().optional(),
   resumeVersionId: z.string().optional(),
   followUpAt: z.string().optional(),
@@ -86,6 +94,9 @@ function readApplicationForm(formData: FormData) {
     offerNotes: formData.get("offerNotes") || undefined,
     offerDeadline: formData.get("offerDeadline") || undefined,
     assessmentDeadline: formData.get("assessmentDeadline") || undefined,
+    assessmentType: formData.get("assessmentType") || undefined,
+    assessmentUrl: formData.get("assessmentUrl") || "",
+    assessmentNotes: formData.get("assessmentNotes") || undefined,
     coverLetter: formData.get("coverLetter") || undefined,
     resumeVersionId: formData.get("resumeVersionId")?.toString().trim() || undefined,
     followUpAt: formData.get("followUpAt") || undefined,
@@ -143,6 +154,9 @@ function applicationDetails(data: z.infer<typeof applicationSchema>) {
     offerNotes: data.offerNotes?.trim() || null,
     offerDeadline: data.offerDeadline ? new Date(data.offerDeadline) : null,
     assessmentDeadline: data.assessmentDeadline ? new Date(data.assessmentDeadline) : null,
+    assessmentType: data.assessmentType?.trim() || null,
+    assessmentUrl: data.assessmentUrl || null,
+    assessmentNotes: data.assessmentNotes?.trim() || null,
     coverLetter: data.coverLetter?.trim() || null,
     resumeVersionId: data.resumeVersionId || null,
     followUpAt: data.followUpAt ? new Date(data.followUpAt) : null,
@@ -222,6 +236,7 @@ export async function createApplication(formData: FormData) {
     companyName: company.name,
     offerDeadline: app.offerDeadline,
     assessmentDeadline: app.assessmentDeadline,
+    assessmentType: app.assessmentType,
   });
 
   revalidateApplicationPaths(app.id);
@@ -267,6 +282,7 @@ export async function updateApplication(id: string, formData: FormData) {
     companyName: company.name,
     offerDeadline: updated.offerDeadline,
     assessmentDeadline: updated.assessmentDeadline,
+    assessmentType: updated.assessmentType,
   });
 
   revalidateApplicationPaths(id);

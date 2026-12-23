@@ -73,7 +73,7 @@ export async function GET() {
             {
               uid: `assessment-${app.id}@career-compass`,
               start: app.assessmentDeadline,
-              summary: `Assessment deadline: ${app.title} · ${app.company.name}`,
+              summary: `${app.assessmentType?.trim() || "Assessment"} deadline: ${app.title} · ${app.company.name}`,
             },
           ]
         : [],

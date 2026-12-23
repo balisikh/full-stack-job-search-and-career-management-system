@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SnoozeFollowUpButtons, SnoozeReminderButtons } from "@/components/today-actions";
 import { computeGoalProgress, GOAL_TYPE_LABELS } from "@/lib/goals";
 import { Badge } from "@/components/ui/badge";
+import { assessmentDisplayName } from "@/lib/assessment";
 
 const QUIET_DAYS = 14;
 const QUIET_STATUSES = ["APPLIED", "SCREENING", "INTERVIEWING"] as const;
@@ -316,7 +317,8 @@ export default async function TodayPage() {
                   </Link>
                   <span className="text-muted-foreground">
                     {" "}
-                    · {app.company.name} ·{" "}
+                    · {app.company.name}
+                    {app.assessmentType ? ` · ${assessmentDisplayName(app.assessmentType)}` : ""} ·{" "}
                     {app.assessmentDeadline ? formatUkDateTime(app.assessmentDeadline) : ""}
                   </span>
                 </p>

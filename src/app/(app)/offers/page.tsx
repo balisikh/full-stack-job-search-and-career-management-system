@@ -12,6 +12,9 @@ import { formatGbp, resolvedSalaryFigures } from "@/lib/salary";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { OfferDecisionButtons } from "@/components/offer-decision-buttons";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -21,20 +24,38 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export default async function OffersPage() {
+export default async function OffersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const user = await requireUser();
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim() : "";
   const [offers, profile] = await Promise.all([
     prisma.application.findMany({
-    where: {
-      userId: user.id,
-      OR: [
-        { status: { in: ["OFFER", "ACCEPTED"] } },
-        { offerSalary: { not: null } },
-        { offerDeadline: { not: null } },
-      ],
-    },
-    include: { company: true },
-    orderBy: { updatedAt: "desc" },
+      where: {
+        userId: user.id,
+        OR: [
+          { status: { in: ["OFFER", "ACCEPTED"] } },
+          { offerSalary: { not: null } },
+          { offerDeadline: { not: null } },
+        ],
+        ...(q && {
+          AND: [
+            {
+              OR: [
+                { title: { contains: q, mode: "insensitive" } },
+                { company: { name: { contains: q, mode: "insensitive" } } },
+                { offerNotes: { contains: q, mode: "insensitive" } },
+                { location: { contains: q, mode: "insensitive" } },
+              ],
+            },
+          ],
+        }),
+      },
+      include: { company: true },
+      orderBy: { updatedAt: "desc" },
     }),
     prisma.profile.findUnique({
       where: { userId: user.id },
@@ -50,12 +71,35 @@ export default async function OffersPage() {
         description="Compare salary, workplace, notice period, and offer deadlines."
       />
 
+      <form role="search" className="flex flex-wrap items-end gap-3">
+        <div className="min-w-56 flex-1 space-y-1.5">
+          <Label htmlFor="q">Search offers</Label>
+          <Input
+            id="q"
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder="Role, company, location, or notes"
+          />
+        </div>
+        <Button type="submit">Search</Button>
+        {q && (
+          <Link href="/offers" className={buttonVariants({ variant: "ghost" })}>
+            Clear
+          </Link>
+        )}
+      </form>
+
       {offers.length === 0 ? (
         <EmptyState
-          title="No offers to compare yet"
-          description="Move a role to Offer, or add offer salary and deadline on the application."
-          actionHref="/applications"
-          actionLabel="Open applications"
+          title={q ? "No matching offers" : "No offers to compare yet"}
+          description={
+            q
+              ? "Clear the search to see other offers."
+              : "Move a role to Offer, or add offer salary and deadline on the application."
+          }
+          actionHref={q ? "/offers" : "/applications"}
+          actionLabel={q ? "Show all offers" : "Open applications"}
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">

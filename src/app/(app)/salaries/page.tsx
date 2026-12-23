@@ -4,6 +4,9 @@ import { prisma } from "@/lib/db";
 import { formatGbp, formatSalaryRange, resolvedSalaryFigures } from "@/lib/salary";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -14,8 +17,14 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 
-export default async function SalariesPage() {
+export default async function SalariesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const user = await requireUser();
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim() : "";
   const [applications, profile] = await Promise.all([
     prisma.application.findMany({
       where: { userId: user.id },
@@ -28,7 +37,7 @@ export default async function SalariesPage() {
     }),
   ]);
 
-  const rows = applications
+  const allRows = applications
     .map((application) => ({
       application,
       figures: resolvedSalaryFigures(application),
@@ -42,13 +51,22 @@ export default async function SalariesPage() {
         figures.offered != null,
     );
 
-  const offered = rows.map(({ figures }) => figures.offered).filter((value): value is number => value != null);
+  const needle = q.toLowerCase();
+  const rows = needle
+    ? allRows.filter(({ application }) =>
+        [application.title, application.company.name, application.location, application.salaryNotes]
+          .filter(Boolean)
+          .some((value) => value!.toLowerCase().includes(needle)),
+      )
+    : allRows;
+
+  const offered = allRows.map(({ figures }) => figures.offered).filter((value): value is number => value != null);
   const averageOffered =
     offered.length > 0 ? Math.round(offered.reduce((sum, value) => sum + value, 0) / offered.length) : null;
   const target = profile?.targetSalary ?? null;
   const meetingTarget =
     target != null
-      ? rows.filter(({ figures }) => {
+      ? allRows.filter(({ figures }) => {
           const comparison = figures.offered ?? figures.max ?? figures.expected ?? figures.min;
           return comparison != null && comparison >= target;
         }).length
@@ -78,17 +96,43 @@ export default async function SalariesPage() {
         <section className="rounded-xl border bg-card p-4 shadow-xs">
           <p className="text-sm text-muted-foreground">Meet target</p>
           <p className="text-2xl font-semibold">
-            {meetingTarget == null ? "—" : `${meetingTarget} / ${rows.length}`}
+            {meetingTarget == null ? "—" : `${meetingTarget} / ${allRows.length}`}
           </p>
         </section>
       </div>
 
-      {rows.length === 0 ? (
+      <form role="search" className="flex flex-wrap items-end gap-3">
+        <div className="min-w-56 flex-1 space-y-1.5">
+          <Label htmlFor="q">Search salaries</Label>
+          <Input
+            id="q"
+            name="q"
+            type="search"
+            defaultValue={q}
+            placeholder="Role, company, location, or salary notes"
+          />
+        </div>
+        <Button type="submit">Search</Button>
+        {q && (
+          <Link href="/salaries" className={buttonVariants({ variant: "ghost" })}>
+            Clear
+          </Link>
+        )}
+      </form>
+
+      {allRows.length === 0 ? (
         <EmptyState
           title="No salary figures yet"
           description="Add a posting range, expected salary, or offer amount on an application."
           actionHref="/applications"
           actionLabel="Open applications"
+        />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="No matching salaries"
+          description="Clear the search to see other salary figures."
+          actionHref="/salaries"
+          actionLabel="Show all salaries"
         />
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">

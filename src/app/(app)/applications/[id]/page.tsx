@@ -25,6 +25,7 @@ import { APPLICATION_SOURCE_LABELS } from "@/lib/application-source";
 import { draftFollowUpEmail, draftThankYouEmail } from "@/lib/outreach-draft";
 import { OutreachDrafts } from "@/components/outreach-drafts";
 import { AttachDocumentForm } from "@/components/attach-document-form";
+import { assessmentDisplayName } from "@/lib/assessment";
 
 export default async function ApplicationDetailPage({
   params,
@@ -126,9 +127,12 @@ export default async function ApplicationDetailPage({
         {application.source && (
           <Badge variant="outline">{APPLICATION_SOURCE_LABELS[application.source]}</Badge>
         )}
-        {application.assessmentDeadline && (
+        {(application.assessmentDeadline || application.assessmentType) && (
           <Badge variant="outline">
-            Assessment {formatUkDateTime(application.assessmentDeadline)}
+            {assessmentDisplayName(application.assessmentType)}
+            {application.assessmentDeadline
+              ? ` ${formatUkDateTime(application.assessmentDeadline)}`
+              : ""}
           </Badge>
         )}
         <StatusForm
@@ -179,6 +183,35 @@ export default async function ApplicationDetailPage({
         description={application.description}
       />
 
+      {(application.assessmentType ||
+        application.assessmentUrl ||
+        application.assessmentNotes ||
+        application.assessmentDeadline) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Assessment</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p>
+              <span className="font-medium">{assessmentDisplayName(application.assessmentType)}</span>
+              {application.assessmentDeadline
+                ? ` · ${formatUkDateTime(application.assessmentDeadline)}`
+                : ""}
+            </p>
+            {application.assessmentUrl && (
+              <p>
+                <Link href={application.assessmentUrl} className="underline" target="_blank">
+                  Open assessment
+                </Link>
+              </p>
+            )}
+            {application.assessmentNotes && (
+              <p className="whitespace-pre-wrap text-muted-foreground">{application.assessmentNotes}</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Details</CardTitle>
@@ -214,6 +247,9 @@ export default async function ApplicationDetailPage({
               offerNotes: application.offerNotes ?? "",
               offerDeadline: toDatetimeLocal(application.offerDeadline),
               assessmentDeadline: toDatetimeLocal(application.assessmentDeadline),
+              assessmentType: application.assessmentType ?? "",
+              assessmentUrl: application.assessmentUrl ?? "",
+              assessmentNotes: application.assessmentNotes ?? "",
               coverLetter: application.coverLetter ?? "",
               rejectionReason: application.rejectionReason ?? "",
               resumeVersionId: application.resumeVersionId ?? "",

@@ -246,6 +246,9 @@ model Application {
   offerNotes      String?           @db.Text
   offerDeadline   DateTime?
   assessmentDeadline DateTime?
+  assessmentType  String?
+  assessmentUrl   String?
+  assessmentNotes String?           @db.Text
   coverLetter     String?           @db.Text
   rejectionReason String?
   status          ApplicationStatus @default(SAVED)
@@ -441,3 +444,4 @@ model Reminder {
   @@index([userId, dueAt])
   @@index([userId, sourceKind, sourceId])
 }
+

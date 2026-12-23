@@ -98,6 +98,32 @@ export async function attachProfileDocument(applicationId: string, formData: For
   return { success: true };
 }
 
+export async function updateDocument(id: string, formData: FormData) {
+  const user = await requireUser();
+  const existing = await prisma.document.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!existing) return { error: "Document not found." };
+
+  const originalName = String(formData.get("originalName") ?? "").trim();
+  const kindValue = String(formData.get("kind") ?? existing.kind);
+  if (!originalName) return { error: "File name is required." };
+  if (!DOCUMENT_KINDS.includes(kindValue as DocumentKind)) {
+    return { error: "Choose CV, cover letter, or other." };
+  }
+
+  await prisma.document.update({
+    where: { id },
+    data: {
+      originalName: originalName.slice(0, 255),
+      kind: kindValue as DocumentKind,
+    },
+  });
+
+  revalidateDocumentPaths(existing.applicationId);
+  return { success: true };
+}
+
 export async function deleteDocument(id: string) {
   const user = await requireUser();
   const existing = await prisma.document.findFirst({

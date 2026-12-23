@@ -22,6 +22,7 @@ function revalidateNotePaths(note: {
   if (note.contactId) revalidatePath(`/contacts/${note.contactId}`);
   revalidatePath("/companies");
   revalidatePath("/contacts");
+  revalidatePath("/notes");
 }
 
 export async function createNote(formData: FormData) {

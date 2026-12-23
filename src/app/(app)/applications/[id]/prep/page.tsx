@@ -13,6 +13,7 @@ import { DocumentList } from "@/components/document-list";
 import { fillPrepFromPosting } from "@/app/actions/prep";
 import { fillEmptyPrepNotes } from "@/lib/prep-fill";
 import { Button } from "@/components/ui/button";
+import { MarkdownPreview } from "@/components/markdown-preview";
 
 export default async function InterviewPrepPage({
   params,
@@ -135,9 +136,7 @@ export default async function InterviewPrepPage({
             {application.resumeVersion ? (
               <>
                 <p className="mb-2 text-sm font-medium">{application.resumeVersion.name}</p>
-                <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
-                  {application.resumeVersion.content}
-                </pre>
+                <MarkdownPreview content={application.resumeVersion.content} className="max-h-48" />
               </>
             ) : (
               <p className="text-sm text-muted-foreground">No resume version linked.</p>

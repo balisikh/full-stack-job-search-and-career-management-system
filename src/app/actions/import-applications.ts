@@ -14,6 +14,7 @@ import { applyProfileDefaults } from "@/lib/profile-defaults";
 import { parseCsv } from "@/lib/csv";
 import { salaryFieldsFromForm } from "@/lib/salary";
 import { syncApplicationDeadlineReminders } from "@/lib/auto-reminders";
+import { isHttpUrl } from "@/lib/assessment";
 import {
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUSES,
@@ -141,6 +142,10 @@ export async function importApplicationsCsv(formData: FormData) {
 
     const offerDeadline = parseDate(cell(row, headerIndex(headers, "Offer deadline")));
     const assessmentDeadline = parseDate(cell(row, headerIndex(headers, "Assessment deadline")));
+    const assessmentType = cell(row, headerIndex(headers, "Assessment type")) || null;
+    const assessmentUrlValue = cell(row, headerIndex(headers, "Assessment URL"));
+    const assessmentUrl = assessmentUrlValue && isHttpUrl(assessmentUrlValue) ? assessmentUrlValue : null;
+    const assessmentNotes = cell(row, headerIndex(headers, "Assessment notes")) || null;
     const createdApp = await prisma.application.create({
       data: {
         userId: user.id,
@@ -173,6 +178,9 @@ export async function importApplicationsCsv(formData: FormData) {
         commute: ukDefaults.commute,
         offerDeadline,
         assessmentDeadline,
+        assessmentType,
+        assessmentUrl,
+        assessmentNotes,
         offerNotes: cell(row, headerIndex(headers, "Offer notes")) || null,
         followUpAt: parseDate(cell(row, headerIndex(headers, "Follow-up"))),
         jobUrl: cell(row, headerIndex(headers, "Job URL")) || null,
@@ -186,6 +194,7 @@ export async function importApplicationsCsv(formData: FormData) {
       companyName: company.name,
       offerDeadline,
       assessmentDeadline,
+      assessmentType,
     });
     created += 1;
   }

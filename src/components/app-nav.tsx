@@ -30,6 +30,7 @@ const moreNav = [
   { href: "/match", label: "Skills match" },
   { href: "/goals", label: "Goals" },
   { href: "/reminders", label: "Reminders" },
+  { href: "/notes", label: "Notes" },
   { href: "/profile", label: "Profile" },
   { href: "/tools", label: "Project tools" },
 ];

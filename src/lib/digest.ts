@@ -110,7 +110,7 @@ export async function buildDailyDigest(userId: string, now = new Date()) {
         ? [
             {
               kind: "Assessment deadline",
-              label: `${app.title} · ${app.company.name}`,
+              label: `${app.assessmentType ? `${app.assessmentType} · ` : ""}${app.title} · ${app.company.name}`,
               when: app.assessmentDeadline!,
             },
           ]

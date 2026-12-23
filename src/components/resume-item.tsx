@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { MarkdownPreview } from "@/components/markdown-preview";
 
 type Result = { error?: string; success?: boolean } | null;
 
@@ -98,9 +99,7 @@ export function ResumeItem({
               confirmMessage={`Delete ${resume.name}?`}
             />
           </div>
-          <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-xs text-muted-foreground">
-            {resume.content}
-          </pre>
+          <MarkdownPreview content={resume.content} />
         </>
       )}
     </li>

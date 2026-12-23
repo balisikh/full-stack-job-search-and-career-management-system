@@ -56,6 +56,9 @@ type ApplicationFormProps = {
     offerNotes?: string;
     offerDeadline?: string;
     assessmentDeadline?: string;
+    assessmentType?: string;
+    assessmentUrl?: string;
+    assessmentNotes?: string;
     coverLetter?: string;
     rejectionReason?: string;
     resumeVersionId?: string;
@@ -439,6 +442,31 @@ export function ApplicationForm({
             name="assessmentDeadline"
             type="datetime-local"
             defaultValue={defaults?.assessmentDeadline ?? ""}
+          />
+        </FormRow>
+        <FormRow label="Assessment type" id="assessmentType">
+          <Input
+            id="assessmentType"
+            name="assessmentType"
+            placeholder="Online test, take-home, or coding challenge"
+            defaultValue={defaults?.assessmentType ?? ""}
+          />
+        </FormRow>
+        <FormRow label="Assessment URL" id="assessmentUrl">
+          <Input
+            id="assessmentUrl"
+            name="assessmentUrl"
+            type="url"
+            placeholder="https://"
+            defaultValue={defaults?.assessmentUrl ?? ""}
+          />
+        </FormRow>
+        <FormRow label="Assessment notes" id="assessmentNotes">
+          <Textarea
+            id="assessmentNotes"
+            name="assessmentNotes"
+            rows={3}
+            defaultValue={defaults?.assessmentNotes ?? ""}
           />
         </FormRow>
         <FormRow label="Offer notes" id="offerNotes">
