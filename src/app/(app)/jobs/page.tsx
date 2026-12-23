@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { WEB_JOB_TITLES, WEB_JOBS, filterWebJobs, formatWebJobDescription } from "@/lib/web-jobs";
 import { catalogJobToWebJob, pipelineJobKey } from "@/lib/catalog-jobs";
 import { matchSkills } from "@/lib/tech";
+import { jobMatchesTargetRoles } from "@/lib/target-roles";
 import { maxSalary, salaryMeetsTarget } from "@/lib/salary";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
@@ -29,6 +30,7 @@ export default async function JobsPage({
     minSalary?: string;
     minMatch?: string;
     hideSaved?: string;
+    targetOnly?: string;
   }>;
 }) {
   const user = await requireUser();
@@ -41,10 +43,11 @@ export default async function JobsPage({
   const minMatchValue = Number(typeof params.minMatch === "string" ? params.minMatch : "");
   const minMatch = Number.isFinite(minMatchValue) && minMatchValue > 0 ? minMatchValue : 0;
   const hideSaved = params.hideSaved === "1";
+  const targetOnly = params.targetOnly === "1";
   const [profile, saved, catalogJobs] = await Promise.all([
     prisma.profile.findUnique({
       where: { userId: user.id },
-      select: { skills: true, targetSalary: true },
+      select: { skills: true, targetSalary: true, targetRoles: true },
     }),
     prisma.application.findMany({
       where: { userId: user.id },
@@ -60,6 +63,7 @@ export default async function JobsPage({
   const jobs = filterWebJobs(q, role, workplace, minSalary, [...customJobs, ...WEB_JOBS]);
   const skills = profile?.skills ?? [];
   const targetSalary = profile?.targetSalary ?? 0;
+  const targetRoles = profile?.targetRoles ?? [];
   const savedKeys = new Map(
     saved.map((application) => [pipelineJobKey(application.company.name, application.title), application.id]),
   );
@@ -69,10 +73,15 @@ export default async function JobsPage({
       job,
       match: matchSkills(skills, formatWebJobDescription(job)),
       meetsTarget: targetSalary > 0 ? salaryMeetsTarget(job.salaryNotes, targetSalary) : null,
+      targetRole: jobMatchesTargetRoles(job.title, targetRoles),
     }))
     .filter((item) => !minMatch || (skills.length > 0 && item.match.score >= minMatch))
     .filter((item) => !hideSaved || !savedKeys.has(pipelineJobKey(item.job.company, item.job.title)))
+    .filter((item) => !targetOnly || item.targetRole)
     .sort((a, b) => {
+      if (targetRoles.length && a.targetRole !== b.targetRole) {
+        return Number(b.targetRole) - Number(a.targetRole);
+      }
       if (skills.length && b.match.score !== a.match.score) return b.match.score - a.match.score;
       if (targetSalary > 0) {
         const meetDiff = Number(b.meetsTarget) - Number(a.meetsTarget);
@@ -81,7 +90,7 @@ export default async function JobsPage({
       }
       return 0;
     });
-  const filtered = Boolean(q || role || workplace || minSalary || minMatch || hideSaved);
+  const filtered = Boolean(q || role || workplace || minSalary || minMatch || hideSaved || targetOnly);
 
   return (
     <div>
@@ -159,6 +168,10 @@ export default async function JobsPage({
           <input type="checkbox" name="hideSaved" value="1" defaultChecked={hideSaved} />
           Hide jobs already in the pipeline
         </label>
+        <label className="flex items-center gap-2 pb-2 text-sm">
+          <input type="checkbox" name="targetOnly" value="1" defaultChecked={targetOnly} />
+          Target roles only
+        </label>
         <Button type="submit">Filter</Button>
         {filtered && (
           <Link href="/jobs" className={buttonVariants({ variant: "ghost" })}>
@@ -189,8 +202,18 @@ export default async function JobsPage({
           {targetSalary > 0
             ? `Ranked by how closely each role matches your profile skills, then by whether the salary meets your £${targetSalary.toLocaleString("en-GB")} target.`
             : "Ranked by how closely each role matches your profile skills."}
+          {targetRoles.length > 0 ? " Target roles are listed first." : ""}
         </p>
       )}
+      {targetRoles.length === 0 ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          Add target roles on{" "}
+          <Link href="/profile" className="underline">
+            Profile
+          </Link>{" "}
+          to rank those titles first.
+        </p>
+      ) : null}
       {targetSalary === 0 ? (
         <p className="mb-4 text-sm text-muted-foreground">
           Add a target salary on{" "}
@@ -216,7 +239,7 @@ export default async function JobsPage({
         />
       ) : (
         <div className="grid gap-4">
-          {ranked.map(({ job, match, meetsTarget }) => {
+          {ranked.map(({ job, match, meetsTarget, targetRole }) => {
             const savedId = savedKeys.get(pipelineJobKey(job.company, job.title));
             const customId = customIds.get(job.slug);
             return (
@@ -242,6 +265,9 @@ export default async function JobsPage({
                         <p className="mt-1 text-xs text-muted-foreground">
                           {meetsTarget ? "Meets target salary" : "Below target salary"}
                         </p>
+                      ) : null}
+                      {targetRole ? (
+                        <p className="mt-1 text-xs text-muted-foreground">Target role</p>
                       ) : null}
                       {customId ? (
                         <p className="mt-1 text-xs text-muted-foreground">Your job</p>

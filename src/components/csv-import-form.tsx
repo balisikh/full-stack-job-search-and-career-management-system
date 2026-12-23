@@ -8,11 +8,19 @@ import { Label } from "@/components/ui/label";
 
 type Result = { error?: string; success?: boolean; message?: string } | null;
 
-export function CsvImportForm() {
+export function CsvImportForm({
+  action = importApplicationsCsv,
+  inputId = "csv-file",
+  label = "Import CSV",
+}: {
+  action?: (formData: FormData) => Promise<Result>;
+  inputId?: string;
+  label?: string;
+}) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState<Result, FormData>(
     async (_prev, formData) => {
-      const result = await importApplicationsCsv(formData);
+      const result = await action(formData);
       if (result?.success) formRef.current?.reset();
       return result;
     },
@@ -22,8 +30,8 @@ export function CsvImportForm() {
   return (
     <form ref={formRef} action={formAction} className="flex flex-wrap items-end gap-3">
       <div className="space-y-2">
-        <Label htmlFor="csv-file">Import CSV</Label>
-        <Input id="csv-file" name="file" type="file" accept=".csv,text/csv" required />
+        <Label htmlFor={inputId}>{label}</Label>
+        <Input id={inputId} name="file" type="file" accept=".csv,text/csv" required />
       </div>
       <Button type="submit" variant="outline" disabled={pending}>
         {pending ? "Importing…" : "Import"}

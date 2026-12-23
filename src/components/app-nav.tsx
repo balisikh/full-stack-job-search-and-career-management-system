@@ -22,6 +22,7 @@ const primaryNav = [
 
 const moreNav = [
   { href: "/calendar", label: "Calendar" },
+  { href: "/interviews", label: "Interviews" },
   { href: "/offers", label: "Offers" },
   { href: "/salaries", label: "Salaries" },
   { href: "/analytics", label: "Analytics" },

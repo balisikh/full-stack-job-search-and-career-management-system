@@ -1,12 +1,13 @@
 import { requireUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
 import { deleteGoal, updateCustomGoalProgressFromForm } from "@/app/actions/goals";
-import { computeGoalProgress, GOAL_TYPE_LABELS } from "@/lib/goals";
+import { computeGoalProgress, GOAL_TYPE_LABELS, goalNeedsRenew } from "@/lib/goals";
 import { formatUkDate } from "@/lib/format";
 import { PageHeading } from "@/components/page-heading";
 import { GoalForm } from "@/components/goal-form";
 import { EmptyState } from "@/components/empty-state";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
+import { RenewGoalButton } from "@/components/renew-goal-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,10 +21,12 @@ export default async function GoalsPage() {
     orderBy: { createdAt: "desc" },
   });
 
+  const now = new Date();
   const withProgress = await Promise.all(
     goals.map(async (goal) => ({
       goal,
       progress: await computeGoalProgress(user.id, goal),
+      needsRenew: goalNeedsRenew(goal, now),
     })),
   );
 
@@ -47,7 +50,7 @@ export default async function GoalsPage() {
         />
       ) : (
         <div className="grid gap-4">
-          {withProgress.map(({ goal, progress }) => (
+          {withProgress.map(({ goal, progress, needsRenew }) => (
             <Card key={goal.id}>
               <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
                 <div>
@@ -59,9 +62,13 @@ export default async function GoalsPage() {
                     {formatUkDate(goal.periodEnd)}
                   </p>
                 </div>
-                <Badge variant="outline" className="px-3 py-1 text-base">
-                  {progress} / {goal.targetCount}
-                </Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  {needsRenew ? <Badge variant="secondary">Ended</Badge> : null}
+                  <Badge variant="outline" className="px-3 py-1 text-base">
+                    {progress} / {goal.targetCount}
+                  </Badge>
+                  {needsRenew ? <RenewGoalButton goalId={goal.id} /> : null}
+                </div>
                 <div className="w-full border-t pt-3">
                   <GoalForm
                     goal={{

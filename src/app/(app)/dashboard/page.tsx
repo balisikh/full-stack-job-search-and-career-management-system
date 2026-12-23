@@ -56,7 +56,11 @@ export default async function DashboardPage() {
         },
       }),
       prisma.goal.findMany({
-        where: { userId: user.id },
+        where: {
+          userId: user.id,
+          periodStart: { lte: now },
+          periodEnd: { gte: now },
+        },
         orderBy: { createdAt: "desc" },
         take: 5,
       }),
@@ -209,7 +213,11 @@ export default async function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Upcoming interviews</CardTitle>
+            <CardTitle className="text-base">
+              <Link href="/interviews" className="hover:underline">
+                Upcoming interviews
+              </Link>
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
             {interviews.length === 0 && (

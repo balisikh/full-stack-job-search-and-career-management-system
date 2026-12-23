@@ -104,6 +104,7 @@ export async function createInterview(formData: FormData) {
   revalidatePath("/calendar");
   revalidatePath("/reminders");
   revalidatePath("/goals");
+  revalidatePath("/interviews");
   return { success: true };
 }
 
@@ -158,6 +159,7 @@ export async function updateInterview(id: string, formData: FormData) {
   revalidatePath("/calendar");
   revalidatePath("/reminders");
   revalidatePath("/goals");
+  revalidatePath("/interviews");
   return { success: true };
 }
 
@@ -193,6 +195,7 @@ export async function saveInterviewDebrief(id: string, formData: FormData) {
   revalidatePath(`/applications/${existing.applicationId}/prep`);
   revalidatePath("/today");
   revalidatePath("/dashboard");
+  revalidatePath("/interviews");
   revalidatePath("/", "layout");
   return { success: true };
 }
@@ -212,5 +215,6 @@ export async function deleteInterview(id: string) {
   revalidatePath("/calendar");
   revalidatePath("/reminders");
   revalidatePath("/goals");
+  revalidatePath("/interviews");
   return { success: true };
 }

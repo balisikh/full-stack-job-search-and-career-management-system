@@ -18,6 +18,17 @@ export function getPeriodBounds(
   };
 }
 
+export function goalNeedsRenew(goal: { periodEnd: Date }, now = new Date()) {
+  return goal.periodEnd < now;
+}
+
+export function goalIsCurrent(
+  goal: { periodStart: Date; periodEnd: Date },
+  now = new Date(),
+) {
+  return goal.periodStart <= now && goal.periodEnd >= now;
+}
+
 export async function computeGoalProgress(userId: string, goal: Goal): Promise<number> {
   if (goal.type === "CUSTOM") {
     return goal.manualCount;

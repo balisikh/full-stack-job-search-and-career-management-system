@@ -11,6 +11,9 @@ import { DocumentList } from "@/components/document-list";
 import { CoverLetterTemplateForm } from "@/components/cover-letter-template-form";
 import { CoverLetterTemplateItem } from "@/components/cover-letter-template-item";
 import { PasswordForm } from "@/components/password-form";
+import { DeleteAccountForm } from "@/components/delete-account-form";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -133,6 +136,30 @@ export default async function ProfilePage() {
         </CardHeader>
         <CardContent>
           <PasswordForm />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Account backup</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Download a JSON backup of your profile, applications, interviews, contacts, companies,
+            goals, reminders, and file list.
+          </p>
+          <a href="/api/account/export" className={cn(buttonVariants({ variant: "outline" }))}>
+            Download backup
+          </a>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Delete account</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <DeleteAccountForm />
         </CardContent>
       </Card>
     </div>

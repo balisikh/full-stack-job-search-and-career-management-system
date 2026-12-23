@@ -37,7 +37,7 @@ export default async function NewApplicationPage({
     <div>
       <PageHeading
         title="New application"
-        description="Paste a posting or fill in the details manually."
+        description="Paste a posting, fetch a job URL, or fill in the details manually."
       />
       <Card>
         <CardContent className="pt-6">

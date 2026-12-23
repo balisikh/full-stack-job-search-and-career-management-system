@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { EmploymentType, Sponsorship, Workplace } from "@prisma/client";
 import {
   APPLICATION_SOURCE_LABELS,
@@ -73,7 +73,10 @@ export function ApplicationForm({
   submitLabel = "Save application",
 }: ApplicationFormProps) {
   const [pasteText, setPasteText] = useState("");
+  const [fetchUrl, setFetchUrl] = useState(defaults?.jobUrl ?? "");
+  const fetchUrlRef = useRef<HTMLInputElement>(null);
   const [parsing, setParsing] = useState(false);
+  const [fetching, setFetching] = useState(false);
   const [title, setTitle] = useState(defaults?.title ?? "");
   const [companyName, setCompanyName] = useState(defaults?.companyName ?? "");
   const [location, setLocation] = useState(defaults?.location ?? "");
@@ -93,6 +96,35 @@ export function ApplicationForm({
   const [error, setError] = useState<string | null>(null);
   const [duplicateId, setDuplicateId] = useState<string | null>(null);
 
+  function applyParsedPosting(
+    data: {
+      title?: string;
+      company?: string;
+      location?: string;
+      jobUrl?: string;
+      salaryNotes?: string;
+      workplace?: string;
+      description?: string;
+    },
+    sourceText: string,
+  ) {
+    setTitle(data.title ?? title);
+    setCompanyName(data.company ?? companyName);
+    setLocation(data.location ?? location);
+    if (data.jobUrl) setJobUrl(data.jobUrl);
+    if (data.salaryNotes) setSalaryNotes(data.salaryNotes);
+    if (WORKPLACES.includes(data.workplace as (typeof WORKPLACES)[number])) {
+      setWorkplace(data.workplace as (typeof WORKPLACES)[number]);
+    }
+    const role = parseApplicationRoleDetails(data.description ?? "");
+    setPosting(isFullJobPosting(sourceText) ? sourceText.trim() : data.description ?? "");
+    setSummary(role.summary);
+    setExperience(role.experience);
+    setSkills(role.skills.join("\n"));
+    setDuties(role.duties.join("\n"));
+    setResponsibilities(role.responsibilities.join("\n"));
+  }
+
   async function handleParse() {
     if (!pasteText.trim()) return;
     setParsing(true);
@@ -108,23 +140,36 @@ export function ApplicationForm({
         setError(data.error ?? "Could not parse posting.");
         return;
       }
-      setTitle(data.title ?? title);
-      setCompanyName(data.company ?? companyName);
-      setLocation(data.location ?? location);
-      if (data.jobUrl) setJobUrl(data.jobUrl);
-      if (data.salaryNotes) setSalaryNotes(data.salaryNotes);
-      if (data.workplace) setWorkplace(data.workplace);
-      const role = parseApplicationRoleDetails(data.description ?? "");
-      setPosting(isFullJobPosting(pasteText) ? pasteText.trim() : data.description ?? "");
-      setSummary(role.summary);
-      setExperience(role.experience);
-      setSkills(role.skills.join("\n"));
-      setDuties(role.duties.join("\n"));
-      setResponsibilities(role.responsibilities.join("\n"));
+      applyParsedPosting(data, pasteText);
     } catch {
       setError("Could not parse posting.");
     } finally {
       setParsing(false);
+    }
+  }
+
+  async function handleFetchUrl() {
+    const url = (fetchUrlRef.current?.value ?? fetchUrl).trim();
+    if (!url) return;
+    setFetching(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/parse-job", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not fetch that job URL.");
+        return;
+      }
+      applyParsedPosting(data, data.description ?? "");
+      if (data.description) setPasteText(data.description);
+    } catch {
+      setError("Could not fetch that job URL.");
+    } finally {
+      setFetching(false);
     }
   }
 
@@ -153,6 +198,21 @@ export function ApplicationForm({
 
   return (
     <div className="space-y-6">
+      <div className="space-y-2 rounded-lg border bg-muted/20 p-4">
+        <Label htmlFor="job-fetch-url">Fetch from job URL</Label>
+        <Input
+          ref={fetchUrlRef}
+          id="job-fetch-url"
+          type="url"
+          value={fetchUrl}
+          onChange={(e) => setFetchUrl(e.target.value)}
+          placeholder="https://"
+        />
+        <Button type="button" variant="secondary" onClick={handleFetchUrl} disabled={fetching}>
+          {fetching ? "Fetching…" : "Fetch posting"}
+        </Button>
+      </div>
+
       <div className="space-y-2 rounded-lg border bg-muted/20 p-4">
         <Label htmlFor="paste">Paste job posting</Label>
         <Textarea

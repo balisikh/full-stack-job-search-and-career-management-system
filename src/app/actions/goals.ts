@@ -93,6 +93,31 @@ export async function updateGoal(id: string, formData: FormData) {
   return { success: true };
 }
 
+export async function renewGoal(id: string) {
+  const user = await requireUser();
+  const goal = await prisma.goal.findFirst({ where: { id, userId: user.id } });
+  if (!goal) return { error: "Goal not found." };
+  if (goal.periodEnd >= new Date()) {
+    return { error: "This goal is already in the current period." };
+  }
+
+  const { periodStart, periodEnd } = getPeriodBounds(goal.period);
+  await prisma.goal.update({
+    where: { id },
+    data: {
+      periodStart,
+      periodEnd,
+      manualCount: goal.type === "CUSTOM" ? 0 : goal.manualCount,
+    },
+  });
+
+  revalidatePath("/goals");
+  revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/review");
+  return { success: true };
+}
+
 export async function deleteGoal(id: string) {
   const user = await requireUser();
   const goal = await prisma.goal.findFirst({ where: { id, userId: user.id } });

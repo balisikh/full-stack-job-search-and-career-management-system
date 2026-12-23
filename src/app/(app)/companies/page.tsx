@@ -6,6 +6,8 @@ import { companyTags } from "@/lib/company-tags";
 import { cn } from "@/lib/utils";
 import { CompanyActions } from "@/components/company-actions";
 import { CompanyForm } from "@/components/company-form";
+import { CsvImportForm } from "@/components/csv-import-form";
+import { importCompaniesCsv } from "@/app/actions/import-companies";
 import { PageHeading } from "@/components/page-heading";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,6 +84,14 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
         </summary>
         <CompanyForm />
       </details>
+
+      <div className="rounded-xl border bg-card p-4 shadow-xs">
+        <CsvImportForm
+          action={importCompaniesCsv}
+          inputId="companies-csv-file"
+          label="Import companies CSV"
+        />
+      </div>
 
       <div className="space-y-3">
         <form role="search" className="flex flex-wrap items-end gap-2">

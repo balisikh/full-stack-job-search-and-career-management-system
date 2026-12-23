@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { PageHeading } from "@/components/page-heading";
 import { ContactForm } from "@/components/contact-form";
 import { ContactActions } from "@/components/contact-actions";
+import { CsvImportForm } from "@/components/csv-import-form";
+import { importContactsCsv } from "@/app/actions/import-contacts";
 import { EmptyState } from "@/components/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -68,6 +70,14 @@ export default async function ContactsPage({
           <ContactForm companies={companies} />
         </CardContent>
       </Card>
+
+      <div className="rounded-xl border bg-card p-4 shadow-xs">
+        <CsvImportForm
+          action={importContactsCsv}
+          inputId="contacts-csv-file"
+          label="Import contacts CSV"
+        />
+      </div>
 
       <form role="search" className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1 space-y-1.5">

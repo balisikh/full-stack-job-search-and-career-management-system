@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { catalogJobToWebJob } from "@/lib/catalog-jobs";
 import { formatWebJobDescription, getWebJob } from "@/lib/web-jobs";
 import { matchSkills } from "@/lib/tech";
+import { jobMatchesTargetRoles } from "@/lib/target-roles";
 import { PageHeading } from "@/components/page-heading";
 import { SaveJobButton } from "@/components/save-job-button";
 import { DeleteCatalogJobButton } from "@/components/delete-catalog-job-button";
@@ -44,10 +45,11 @@ export default async function JobDetailPage({
   });
   const profile = await prisma.profile.findUnique({
     where: { userId: user.id },
-    select: { skills: true },
+    select: { skills: true, targetRoles: true },
   });
   const skills = profile?.skills ?? [];
   const match = matchSkills(skills, formatWebJobDescription(job));
+  const targetRole = jobMatchesTargetRoles(job.title, profile?.targetRoles ?? []);
 
   return (
     <div className="space-y-6">
@@ -90,6 +92,7 @@ export default async function JobDetailPage({
 
       <div className="flex flex-wrap gap-2 text-sm">
         {ownedJob ? <Badge variant="secondary">Your job</Badge> : null}
+        {targetRole ? <Badge variant="secondary">Target role</Badge> : null}
         <Badge variant="secondary">{WORKPLACE_LABELS[job.workplace]}</Badge>
         <Badge variant="secondary">{EMPLOYMENT_TYPE_LABELS[job.employmentType]}</Badge>
         <Badge variant="secondary">{job.salaryNotes}</Badge>
