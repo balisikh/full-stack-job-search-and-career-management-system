@@ -36,7 +36,7 @@ export default async function CalendarPage({
   const days = weekKeys(weekStart);
   const weekEnd = addDaysToKey(weekStart, 6);
 
-  const [interviews, followUps, reminders, offers, contacts] = await Promise.all([
+  const [interviews, followUps, reminders, offers, assessments, contacts] = await Promise.all([
     prisma.interview.findMany({
       where: { application: { userId: user.id } },
       include: { application: { include: { company: true } } },
@@ -50,6 +50,10 @@ export default async function CalendarPage({
     }),
     prisma.application.findMany({
       where: { userId: user.id, offerDeadline: { not: null } },
+      include: { company: true },
+    }),
+    prisma.application.findMany({
+      where: { userId: user.id, assessmentDeadline: { not: null } },
       include: { company: true },
     }),
     prisma.contact.findMany({
@@ -103,6 +107,20 @@ export default async function CalendarPage({
           ]
         : [],
     ),
+    ...assessments.flatMap((app) =>
+      app.assessmentDeadline
+        ? [
+            {
+              id: `assessment-${app.id}`,
+              dateKey: londonDateKey(app.assessmentDeadline),
+              when: app.assessmentDeadline,
+              label: `${app.title} · ${app.company.name}`,
+              href: `/applications/${app.id}`,
+              kind: "Assessment deadline",
+            },
+          ]
+        : [],
+    ),
     ...contacts.flatMap((contact) =>
       contact.nextFollowUpAt
         ? [
@@ -111,7 +129,7 @@ export default async function CalendarPage({
               dateKey: londonDateKey(contact.nextFollowUpAt),
               when: contact.nextFollowUpAt,
               label: contact.company ? `${contact.name} · ${contact.company.name}` : contact.name,
-              href: "/contacts",
+              href: `/contacts/${contact.id}`,
               kind: "Contact follow-up",
             },
           ]
@@ -123,7 +141,7 @@ export default async function CalendarPage({
     <div className="space-y-6">
       <PageHeading
         title="Calendar"
-        description="Interviews, follow-ups, offer deadlines, contact follow-ups, and reminders in UK time."
+        description="Interviews, follow-ups, assessment and offer deadlines, contact follow-ups, and reminders in UK time."
         actions={
           <div className="flex flex-wrap gap-2">
             <a

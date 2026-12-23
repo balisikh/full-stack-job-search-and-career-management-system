@@ -12,8 +12,14 @@ const noteSchema = z.object({
   contactId: z.string().optional(),
 });
 
-function revalidateNotePaths(applicationId?: string | null) {
-  if (applicationId) revalidatePath(`/applications/${applicationId}`);
+function revalidateNotePaths(note: {
+  applicationId?: string | null;
+  companyId?: string | null;
+  contactId?: string | null;
+}) {
+  if (note.applicationId) revalidatePath(`/applications/${note.applicationId}`);
+  if (note.companyId) revalidatePath(`/companies/${note.companyId}`);
+  if (note.contactId) revalidatePath(`/contacts/${note.contactId}`);
   revalidatePath("/companies");
   revalidatePath("/contacts");
 }
@@ -62,7 +68,7 @@ export async function createNote(formData: FormData) {
     },
   });
 
-  revalidateNotePaths(applicationId);
+  revalidateNotePaths({ applicationId, companyId, contactId });
   return { success: true };
 }
 
@@ -79,7 +85,7 @@ export async function updateNote(id: string, formData: FormData) {
     data: { body },
   });
 
-  revalidateNotePaths(existing.applicationId);
+  revalidateNotePaths(existing);
   return { success: true };
 }
 
@@ -89,6 +95,6 @@ export async function deleteNote(id: string) {
   if (!existing) return { error: "Note not found." };
 
   await prisma.note.delete({ where: { id } });
-  revalidateNotePaths(existing.applicationId);
+  revalidateNotePaths(existing);
   return { success: true };
 }

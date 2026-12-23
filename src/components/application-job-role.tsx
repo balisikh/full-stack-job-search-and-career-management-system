@@ -10,12 +10,15 @@ import {
   EMPLOYMENT_TYPE_LABELS,
   WORKPLACE_LABELS,
 } from "@/lib/constants";
+import { formatSalaryRange } from "@/lib/salary";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type ApplicationJobRoleProps = {
   location: string | null;
   salaryNotes: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
   employmentType: EmploymentType | null;
   workplace: Workplace | null;
   jobUrl: string | null;
@@ -25,11 +28,17 @@ type ApplicationJobRoleProps = {
 function fallbackSections({
   location,
   salaryNotes,
+  salaryMin,
+  salaryMax,
   employmentType,
   workplace,
   description,
 }: ApplicationJobRoleProps): JobPostingSection[] {
   const role = parseApplicationRoleDetails(description);
+  const salaryLabel =
+    salaryMin != null || salaryMax != null
+      ? formatSalaryRange(salaryMin, salaryMax)
+      : salaryNotes;
   const sections: JobPostingSection[] = [
     {
       heading: "About the job",
@@ -47,7 +56,7 @@ function fallbackSections({
               },
             ]
           : []),
-        ...(salaryNotes ? [{ type: "meta" as const, label: "Salary", value: salaryNotes }] : []),
+        ...(salaryLabel ? [{ type: "meta" as const, label: "Salary", value: salaryLabel }] : []),
       ],
     },
   ];
@@ -115,6 +124,8 @@ function PostingBlocks({ blocks }: { blocks: JobPostingBlock[] }) {
 export function ApplicationJobRole({
   location,
   salaryNotes,
+  salaryMin,
+  salaryMax,
   employmentType,
   workplace,
   jobUrl,
@@ -127,6 +138,8 @@ export function ApplicationJobRole({
     : fallbackSections({
         location,
         salaryNotes,
+        salaryMin,
+        salaryMax,
         employmentType,
         workplace,
         jobUrl,

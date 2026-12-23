@@ -35,7 +35,11 @@ export function ApplicationContacts({
           {linked.map((contact) => (
             <li key={contact.id} className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="font-medium">{contact.name}</p>
+                <p className="font-medium">
+                  <Link href={`/contacts/${contact.id}`} className="underline">
+                    {contact.name}
+                  </Link>
+                </p>
                 <p className="text-muted-foreground">
                   {[contact.role, contact.email].filter(Boolean).join(" · ") || "No role or email"}
                 </p>

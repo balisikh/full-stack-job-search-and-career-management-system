@@ -14,7 +14,8 @@ export async function buildDailyDigest(userId: string, now = new Date()) {
   const todayKey = londonDateKey(now);
   const in48Hours = new Date(now.getTime() + 48 * 60 * 60 * 1000);
 
-  const [followUps, interviews, pastInterviews, reminders, offers, contacts] = await Promise.all([
+  const [followUps, interviews, pastInterviews, reminders, offers, assessments, contacts] =
+    await Promise.all([
     prisma.application.findMany({
       where: {
         userId,
@@ -45,6 +46,14 @@ export async function buildDailyDigest(userId: string, now = new Date()) {
         userId,
         offerDeadline: { not: null },
         status: { in: ["OFFER", "ACCEPTED"] },
+      },
+      include: { company: true },
+    }),
+    prisma.application.findMany({
+      where: {
+        userId,
+        assessmentDeadline: { not: null },
+        status: { in: ACTIVE_PIPELINE_STATUSES },
       },
       include: { company: true },
     }),
@@ -92,6 +101,17 @@ export async function buildDailyDigest(userId: string, now = new Date()) {
               kind: "Offer deadline",
               label: `${app.title} · ${app.company.name}`,
               when: app.offerDeadline!,
+            },
+          ]
+        : [],
+    ),
+    ...assessments.flatMap((app) =>
+      due(app.assessmentDeadline)
+        ? [
+            {
+              kind: "Assessment deadline",
+              label: `${app.title} · ${app.company.name}`,
+              when: app.assessmentDeadline!,
             },
           ]
         : [],

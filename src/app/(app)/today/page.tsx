@@ -22,7 +22,8 @@ export default async function TodayPage() {
   const quietBefore = new Date(now.getTime() - QUIET_DAYS * 24 * 60 * 60 * 1000);
   const todayKey = londonDateKey(now);
 
-  const [followUps, interviews, pastInterviews, reminders, quiet, offers, contacts, goals] = await Promise.all([
+  const [followUps, interviews, pastInterviews, reminders, quiet, offers, assessments, contacts, goals] =
+    await Promise.all([
     prisma.application.findMany({
       where: {
         userId: user.id,
@@ -71,6 +72,15 @@ export default async function TodayPage() {
       include: { company: true },
       orderBy: { offerDeadline: "asc" },
     }),
+    prisma.application.findMany({
+      where: {
+        userId: user.id,
+        assessmentDeadline: { not: null },
+        status: { in: ACTIVE_PIPELINE_STATUSES },
+      },
+      include: { company: true },
+      orderBy: { assessmentDeadline: "asc" },
+    }),
     prisma.contact.findMany({
       where: { userId: user.id, nextFollowUpAt: { not: null } },
       include: { company: true },
@@ -102,6 +112,11 @@ export default async function TodayPage() {
       app.offerDeadline &&
       (app.offerDeadline < now || londonDateKey(app.offerDeadline) === todayKey),
   );
+  const dueAssessments = assessments.filter(
+    (app) =>
+      app.assessmentDeadline &&
+      (app.assessmentDeadline < now || londonDateKey(app.assessmentDeadline) === todayKey),
+  );
   const dueContacts = contacts.filter(
     (contact) =>
       contact.nextFollowUpAt &&
@@ -115,13 +130,14 @@ export default async function TodayPage() {
     dueReminders.length === 0 &&
     quiet.length === 0 &&
     dueOffers.length === 0 &&
+    dueAssessments.length === 0 &&
     dueContacts.length === 0;
 
   return (
     <div className="space-y-6">
       <PageHeading
         title="Today"
-        description="Overdue follow-ups, interviews that still need a debrief, interviews in the next 48 hours, offer deadlines, contact follow-ups, reminders due today, and quiet applications."
+        description="Overdue follow-ups, interviews that still need a debrief, interviews in the next 48 hours, assessment and offer deadlines, contact follow-ups, reminders due today, and quiet applications."
       />
 
       {londonWeekday(now) === "Mon" && (
@@ -272,6 +288,29 @@ export default async function TodayPage() {
 
           <Card>
             <CardHeader>
+              <CardTitle className="text-base">Assessment deadlines</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {dueAssessments.length === 0 && (
+                <p className="text-sm text-muted-foreground">No assessment deadlines due today.</p>
+              )}
+              {dueAssessments.map((app) => (
+                <p key={app.id} className="text-sm">
+                  <Link href={`/applications/${app.id}`} className="font-medium underline">
+                    {app.title}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {app.company.name} ·{" "}
+                    {app.assessmentDeadline ? formatUkDateTime(app.assessmentDeadline) : ""}
+                  </span>
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle className="text-base">Contact follow-ups</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -281,7 +320,7 @@ export default async function TodayPage() {
               {dueContacts.map((contact) => (
                 <div key={contact.id}>
                   <p className="text-sm">
-                    <Link href="/contacts" className="font-medium underline">
+                    <Link href={`/contacts/${contact.id}`} className="font-medium underline">
                       {contact.name}
                     </Link>
                     <span className="text-muted-foreground">

@@ -51,6 +51,48 @@ export async function createGoal(formData: FormData) {
   return { success: true };
 }
 
+export async function updateGoal(id: string, formData: FormData) {
+  const user = await requireUser();
+  const goal = await prisma.goal.findFirst({ where: { id, userId: user.id } });
+  if (!goal) return { error: "Goal not found." };
+
+  const parsed = goalSchema.safeParse({
+    type: formData.get("type"),
+    period: formData.get("period"),
+    targetCount: formData.get("targetCount"),
+    customLabel: formData.get("customLabel") || undefined,
+  });
+  if (!parsed.success) return { error: "Check the goal type, period, and target." };
+
+  if (parsed.data.type === "CUSTOM" && !parsed.data.customLabel?.trim()) {
+    return { error: "Custom goals need a label." };
+  }
+
+  const periodChanged = parsed.data.period !== goal.period;
+  const bounds = periodChanged
+    ? getPeriodBounds(parsed.data.period as GoalPeriod)
+    : { periodStart: goal.periodStart, periodEnd: goal.periodEnd };
+
+  await prisma.goal.update({
+    where: { id },
+    data: {
+      type: parsed.data.type as GoalType,
+      period: parsed.data.period as GoalPeriod,
+      targetCount: parsed.data.targetCount,
+      customLabel: parsed.data.type === "CUSTOM" ? parsed.data.customLabel?.trim() || null : null,
+      periodStart: bounds.periodStart,
+      periodEnd: bounds.periodEnd,
+      manualCount: parsed.data.type === "CUSTOM" ? goal.manualCount : 0,
+    },
+  });
+
+  revalidatePath("/goals");
+  revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/review");
+  return { success: true };
+}
+
 export async function deleteGoal(id: string) {
   const user = await requireUser();
   const goal = await prisma.goal.findFirst({ where: { id, userId: user.id } });

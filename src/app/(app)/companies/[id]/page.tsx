@@ -9,6 +9,8 @@ import { formatUkDate, formatUkDateTime } from "@/lib/format";
 import { PageHeading } from "@/components/page-heading";
 import { CompanyActions } from "@/components/company-actions";
 import { ContactForm } from "@/components/contact-form";
+import { NoteForm } from "@/components/note-form";
+import { NoteItem } from "@/components/note-item";
 import { EmptyState } from "@/components/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -157,7 +159,11 @@ export default async function CompanyDetailPage({
             <ul className="space-y-3">
               {company.contacts.map((contact) => (
                 <li key={contact.id}>
-                  <p className="font-medium">{contact.name}</p>
+                  <p className="font-medium">
+                    <Link href={`/contacts/${contact.id}`} className="underline">
+                      {contact.name}
+                    </Link>
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     {[contact.role, contact.email, contact.phone].filter(Boolean).join(" · ") ||
                       "No role or contact details"}
@@ -175,23 +181,30 @@ export default async function CompanyDetailPage({
         </CardContent>
       </Card>
 
-      {company.noteRecords.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Notes</CardTitle>
-          </CardHeader>
-          <CardContent>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Notes</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {company.noteRecords.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No dated notes yet.</p>
+          ) : (
             <ul className="space-y-2 text-sm">
               {company.noteRecords.map((note) => (
-                <li key={note.id}>
-                  <p className="whitespace-pre-wrap">{note.body}</p>
-                  <p className="text-xs text-muted-foreground">{formatUkDateTime(note.createdAt)}</p>
-                </li>
+                <NoteItem
+                  key={note.id}
+                  note={{
+                    id: note.id,
+                    body: note.body,
+                    createdAtLabel: formatUkDateTime(note.createdAt),
+                  }}
+                />
               ))}
             </ul>
-          </CardContent>
-        </Card>
-      )}
+          )}
+          <NoteForm companyId={company.id} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

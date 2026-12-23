@@ -62,6 +62,17 @@ export default async function GoalsPage() {
                 <Badge variant="outline" className="px-3 py-1 text-base">
                   {progress} / {goal.targetCount}
                 </Badge>
+                <div className="w-full border-t pt-3">
+                  <GoalForm
+                    goal={{
+                      id: goal.id,
+                      type: goal.type,
+                      period: goal.period,
+                      targetCount: goal.targetCount,
+                      customLabel: goal.customLabel,
+                    }}
+                  />
+                </div>
                 {goal.type === "CUSTOM" && (
                   <form
                     action={updateCustomGoalProgressFromForm.bind(null, goal.id)}

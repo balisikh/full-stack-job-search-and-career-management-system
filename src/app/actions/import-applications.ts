@@ -12,6 +12,8 @@ import { requireUser } from "@/lib/authz";
 import { findOrCreateCompany } from "@/lib/companies";
 import { applyProfileDefaults } from "@/lib/profile-defaults";
 import { parseCsv } from "@/lib/csv";
+import { salaryFieldsFromForm } from "@/lib/salary";
+import { syncApplicationDeadlineReminders } from "@/lib/auto-reminders";
 import {
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUSES,
@@ -137,7 +139,9 @@ export async function importApplicationsCsv(formData: FormData) {
       profile,
     );
 
-    await prisma.application.create({
+    const offerDeadline = parseDate(cell(row, headerIndex(headers, "Offer deadline")));
+    const assessmentDeadline = parseDate(cell(row, headerIndex(headers, "Assessment deadline")));
+    const createdApp = await prisma.application.create({
       data: {
         userId: user.id,
         companyId: company.id,
@@ -145,7 +149,14 @@ export async function importApplicationsCsv(formData: FormData) {
         status,
         appliedAt: status === "SAVED" ? appliedAt : appliedAt ?? new Date(),
         location: cell(row, headerIndex(headers, "Location")) || null,
-        salaryNotes: cell(row, headerIndex(headers, "Salary notes")) || null,
+        ...salaryFieldsFromForm({
+          salaryNotes: cell(row, headerIndex(headers, "Salary notes")) || null,
+          salaryMin: cell(row, headerIndex(headers, "Salary min")) || null,
+          salaryMax: cell(row, headerIndex(headers, "Salary max")) || null,
+          salaryExpected: cell(row, headerIndex(headers, "Expected salary")) || null,
+          offerSalary: cell(row, headerIndex(headers, "Offer salary")) || null,
+          offerSalaryAmount: cell(row, headerIndex(headers, "Offer salary amount")) || null,
+        }),
         employmentType: parseEnum(
           cell(row, headerIndex(headers, "Employment type")),
           EMPLOYMENT_TYPES,
@@ -160,13 +171,21 @@ export async function importApplicationsCsv(formData: FormData) {
         sponsorship: ukDefaults.sponsorship,
         rightToWork: ukDefaults.rightToWork,
         commute: ukDefaults.commute,
-        offerSalary: cell(row, headerIndex(headers, "Offer salary")) || null,
-        offerDeadline: parseDate(cell(row, headerIndex(headers, "Offer deadline"))),
+        offerDeadline,
+        assessmentDeadline,
         offerNotes: cell(row, headerIndex(headers, "Offer notes")) || null,
         followUpAt: parseDate(cell(row, headerIndex(headers, "Follow-up"))),
         jobUrl: cell(row, headerIndex(headers, "Job URL")) || null,
         statusChanges: { create: { toStatus: status } },
       },
+    });
+    await syncApplicationDeadlineReminders({
+      userId: user.id,
+      applicationId: createdApp.id,
+      title,
+      companyName: company.name,
+      offerDeadline,
+      assessmentDeadline,
     });
     created += 1;
   }

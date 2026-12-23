@@ -4,7 +4,7 @@ import { toIcs } from "@/lib/ics";
 
 export async function GET() {
   const user = await requireUser();
-  const [interviews, followUps, reminders, offers, contacts] = await Promise.all([
+  const [interviews, followUps, reminders, offers, assessments, contacts] = await Promise.all([
     prisma.interview.findMany({
       where: { application: { userId: user.id } },
       include: { application: { include: { company: true } } },
@@ -18,6 +18,10 @@ export async function GET() {
     }),
     prisma.application.findMany({
       where: { userId: user.id, offerDeadline: { not: null } },
+      include: { company: true },
+    }),
+    prisma.application.findMany({
+      where: { userId: user.id, assessmentDeadline: { not: null } },
       include: { company: true },
     }),
     prisma.contact.findMany({
@@ -56,6 +60,17 @@ export async function GET() {
               uid: `offer-${app.id}@career-compass`,
               start: app.offerDeadline,
               summary: `Offer deadline: ${app.title} · ${app.company.name}`,
+            },
+          ]
+        : [],
+    ),
+    ...assessments.flatMap((app) =>
+      app.assessmentDeadline
+        ? [
+            {
+              uid: `assessment-${app.id}@career-compass`,
+              start: app.assessmentDeadline,
+              summary: `Assessment deadline: ${app.title} · ${app.company.name}`,
             },
           ]
         : [],

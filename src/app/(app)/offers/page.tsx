@@ -8,6 +8,7 @@ import {
   WORKPLACE_LABELS,
 } from "@/lib/constants";
 import { formatUkDateTime } from "@/lib/format";
+import { formatGbp, resolvedSalaryFigures } from "@/lib/salary";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import {
@@ -21,7 +22,8 @@ import {
 
 export default async function OffersPage() {
   const user = await requireUser();
-  const offers = await prisma.application.findMany({
+  const [offers, profile] = await Promise.all([
+    prisma.application.findMany({
     where: {
       userId: user.id,
       OR: [
@@ -32,7 +34,13 @@ export default async function OffersPage() {
     },
     include: { company: true },
     orderBy: { updatedAt: "desc" },
-  });
+    }),
+    prisma.profile.findUnique({
+      where: { userId: user.id },
+      select: { targetSalary: true },
+    }),
+  ]);
+  const targetSalary = profile?.targetSalary ?? null;
 
   return (
     <div className="space-y-6">
@@ -57,6 +65,7 @@ export default async function OffersPage() {
                 <TableHead>Company</TableHead>
                 <TableHead>Stage</TableHead>
                 <TableHead>Offer salary</TableHead>
+                <TableHead>Versus target</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Workplace</TableHead>
                 <TableHead>Type</TableHead>
@@ -67,7 +76,12 @@ export default async function OffersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {offers.map((offer) => (
+              {offers.map((offer) => {
+                const figures = resolvedSalaryFigures(offer);
+                const comparison = figures.offered ?? figures.max ?? figures.min;
+                const meets =
+                  targetSalary != null && comparison != null ? comparison >= targetSalary : null;
+                return (
                 <TableRow key={offer.id}>
                   <TableCell>
                     <Link href={`/applications/${offer.id}`} className="font-medium underline">
@@ -76,7 +90,14 @@ export default async function OffersPage() {
                   </TableCell>
                   <TableCell>{offer.company.name}</TableCell>
                   <TableCell>{APPLICATION_STATUS_LABELS[offer.status]}</TableCell>
-                  <TableCell>{offer.offerSalary ?? offer.salaryNotes ?? "—"}</TableCell>
+                  <TableCell>
+                    {figures.offered != null
+                      ? formatGbp(figures.offered)
+                      : (offer.offerSalary ?? offer.salaryNotes ?? "—")}
+                  </TableCell>
+                  <TableCell>
+                    {meets == null ? "—" : meets ? "Meets target" : "Below target"}
+                  </TableCell>
                   <TableCell>{offer.location ?? "—"}</TableCell>
                   <TableCell>
                     {offer.workplace ? WORKPLACE_LABELS[offer.workplace] : "—"}
@@ -93,7 +114,8 @@ export default async function OffersPage() {
                   </TableCell>
                   <TableCell className="max-w-56 truncate">{offer.offerNotes ?? "—"}</TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         </div>

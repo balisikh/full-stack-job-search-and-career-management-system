@@ -56,6 +56,48 @@ export async function uploadDocument(formData: FormData) {
   return { success: true };
 }
 
+export async function attachProfileDocument(applicationId: string, formData: FormData) {
+  const user = await requireUser();
+  const documentId = String(formData.get("documentId") ?? "").trim();
+  if (!documentId) return { error: "Choose a file from your profile." };
+
+  const application = await prisma.application.findFirst({
+    where: { id: applicationId, userId: user.id },
+  });
+  if (!application) return { error: "Application not found." };
+
+  const source = await prisma.document.findFirst({
+    where: { id: documentId, userId: user.id, applicationId: null },
+  });
+  if (!source) return { error: "That profile file was not found." };
+
+  const alreadyAttached = await prisma.document.findFirst({
+    where: {
+      userId: user.id,
+      applicationId,
+      originalName: source.originalName,
+      kind: source.kind,
+      sizeBytes: source.sizeBytes,
+    },
+  });
+  if (alreadyAttached) return { error: "That file is already attached to this application." };
+
+  await prisma.document.create({
+    data: {
+      userId: user.id,
+      applicationId,
+      kind: source.kind,
+      originalName: source.originalName,
+      mimeType: source.mimeType,
+      sizeBytes: source.sizeBytes,
+      data: source.data,
+    },
+  });
+
+  revalidateDocumentPaths(applicationId);
+  return { success: true };
+}
+
 export async function deleteDocument(id: string) {
   const user = await requireUser();
   const existing = await prisma.document.findFirst({

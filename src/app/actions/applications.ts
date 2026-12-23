@@ -12,6 +12,11 @@ import { applyProfileDefaults } from "@/lib/profile-defaults";
 import { APPLICATION_SOURCES, inferApplicationSource } from "@/lib/application-source";
 import { followUpAfterApplying } from "@/lib/follow-up";
 import {
+  deleteApplicationAutoReminders,
+  syncApplicationDeadlineReminders,
+} from "@/lib/auto-reminders";
+import { salaryFieldsFromForm } from "@/lib/salary";
+import {
   formatApplicationRoleDescription,
   splitRoleLines,
 } from "@/lib/application-role";
@@ -31,6 +36,9 @@ const applicationSchema = z.object({
   source: z.enum(["COMPANY_SITE", "LINKEDIN", "REFERRAL", "OTHER"]).optional().or(z.literal("")),
   location: z.string().optional(),
   salaryNotes: z.string().optional(),
+  salaryMin: z.string().optional(),
+  salaryMax: z.string().optional(),
+  salaryExpected: z.string().optional(),
   employmentType: z.enum(["PERMANENT", "CONTRACT", "TEMPORARY", "INTERNSHIP"]).optional().or(z.literal("")),
   workplace: z.enum(["ONSITE", "HYBRID", "REMOTE"]).optional().or(z.literal("")),
   noticePeriod: z.string().optional(),
@@ -38,8 +46,10 @@ const applicationSchema = z.object({
   rightToWork: z.enum(["true", "false"]).optional().or(z.literal("")),
   commute: z.string().optional(),
   offerSalary: z.string().optional(),
+  offerSalaryAmount: z.string().optional(),
   offerNotes: z.string().optional(),
   offerDeadline: z.string().optional(),
+  assessmentDeadline: z.string().optional(),
   coverLetter: z.string().optional(),
   resumeVersionId: z.string().optional(),
   followUpAt: z.string().optional(),
@@ -62,6 +72,9 @@ function readApplicationForm(formData: FormData) {
     source: formData.get("source") || "",
     location: formData.get("location") || undefined,
     salaryNotes: formData.get("salaryNotes") || undefined,
+    salaryMin: formData.get("salaryMin") || undefined,
+    salaryMax: formData.get("salaryMax") || undefined,
+    salaryExpected: formData.get("salaryExpected") || undefined,
     employmentType: formData.get("employmentType") || "",
     workplace: formData.get("workplace") || "",
     noticePeriod: formData.get("noticePeriod") || undefined,
@@ -69,8 +82,10 @@ function readApplicationForm(formData: FormData) {
     rightToWork: formData.get("rightToWork") || "",
     commute: formData.get("commute") || undefined,
     offerSalary: formData.get("offerSalary") || undefined,
+    offerSalaryAmount: formData.get("offerSalaryAmount") || undefined,
     offerNotes: formData.get("offerNotes") || undefined,
     offerDeadline: formData.get("offerDeadline") || undefined,
+    assessmentDeadline: formData.get("assessmentDeadline") || undefined,
     coverLetter: formData.get("coverLetter") || undefined,
     resumeVersionId: formData.get("resumeVersionId")?.toString().trim() || undefined,
     followUpAt: formData.get("followUpAt") || undefined,
@@ -105,7 +120,14 @@ function applicationDetails(data: z.infer<typeof applicationSchema>) {
         ? (data.source as ApplicationSource)
         : inferApplicationSource(data.jobUrl),
     location: data.location?.trim() || null,
-    salaryNotes: data.salaryNotes?.trim() || null,
+    ...salaryFieldsFromForm({
+      salaryNotes: data.salaryNotes,
+      salaryMin: data.salaryMin,
+      salaryMax: data.salaryMax,
+      salaryExpected: data.salaryExpected,
+      offerSalary: data.offerSalary,
+      offerSalaryAmount: data.offerSalaryAmount,
+    }),
     employmentType:
       data.employmentType && EMPLOYMENT_TYPES.includes(data.employmentType)
         ? data.employmentType
@@ -118,9 +140,9 @@ function applicationDetails(data: z.infer<typeof applicationSchema>) {
         : null,
     rightToWork: data.rightToWork === "true" ? true : data.rightToWork === "false" ? false : null,
     commute: data.commute?.trim() || null,
-    offerSalary: data.offerSalary?.trim() || null,
     offerNotes: data.offerNotes?.trim() || null,
     offerDeadline: data.offerDeadline ? new Date(data.offerDeadline) : null,
+    assessmentDeadline: data.assessmentDeadline ? new Date(data.assessmentDeadline) : null,
     coverLetter: data.coverLetter?.trim() || null,
     resumeVersionId: data.resumeVersionId || null,
     followUpAt: data.followUpAt ? new Date(data.followUpAt) : null,
@@ -135,6 +157,8 @@ function revalidateApplicationPaths(id?: string) {
   revalidatePath("/today");
   revalidatePath("/calendar");
   revalidatePath("/offers");
+  revalidatePath("/salaries");
+  revalidatePath("/reminders");
   revalidatePath("/analytics");
   revalidatePath("/review");
   if (id) {
@@ -191,6 +215,15 @@ export async function createApplication(formData: FormData) {
     },
   });
 
+  await syncApplicationDeadlineReminders({
+    userId: user.id,
+    applicationId: app.id,
+    title: app.title,
+    companyName: company.name,
+    offerDeadline: app.offerDeadline,
+    assessmentDeadline: app.assessmentDeadline,
+  });
+
   revalidateApplicationPaths(app.id);
   redirect(`/applications/${app.id}`);
 }
@@ -219,12 +252,21 @@ export async function updateApplication(id: string, formData: FormData) {
 
   const company = await findOrCreateCompany(user.id, parsed.data.companyName);
 
-  await prisma.application.update({
+  const updated = await prisma.application.update({
     where: { id },
     data: {
       companyId: company.id,
       ...applicationDetails(parsed.data),
     },
+  });
+
+  await syncApplicationDeadlineReminders({
+    userId: user.id,
+    applicationId: id,
+    title: updated.title,
+    companyName: company.name,
+    offerDeadline: updated.offerDeadline,
+    assessmentDeadline: updated.assessmentDeadline,
   });
 
   revalidateApplicationPaths(id);
@@ -278,6 +320,7 @@ export async function deleteApplication(id: string): Promise<void> {
   const existing = await getOwnedApplication(user.id, id);
   if (!existing) return;
 
+  await deleteApplicationAutoReminders(user.id, id);
   await prisma.application.delete({ where: { id } });
   revalidateApplicationPaths();
   redirect("/applications");

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
@@ -22,8 +23,9 @@ function parseOptionalDate(value?: string) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function revalidateContactPaths() {
+function revalidateContactPaths(id?: string) {
   revalidatePath("/contacts");
+  if (id) revalidatePath(`/contacts/${id}`);
   revalidatePath("/today");
   revalidatePath("/calendar");
   revalidatePath("/reminders");
@@ -101,7 +103,7 @@ export async function updateContact(id: string, formData: FormData) {
     },
   });
 
-  revalidateContactPaths();
+  revalidateContactPaths(id);
   return { success: true };
 }
 
@@ -111,6 +113,6 @@ export async function deleteContact(id: string) {
   if (!existing) return { error: "Contact not found." };
 
   await prisma.contact.delete({ where: { id } });
-  revalidateContactPaths();
-  return { success: true };
+  revalidateContactPaths(id);
+  redirect("/contacts");
 }

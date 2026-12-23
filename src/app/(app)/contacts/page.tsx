@@ -105,7 +105,11 @@ export default async function ContactsPage({
             <li key={contact.id} className="rounded-xl border bg-card p-4 shadow-xs">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-medium">{contact.name}</p>
+                  <p className="font-medium">
+                    <Link href={`/contacts/${contact.id}`} className="underline">
+                      {contact.name}
+                    </Link>
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     {[contact.role, contact.company?.name].filter(Boolean).join(" · ") ||
                       "No role or company yet"}

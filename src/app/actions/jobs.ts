@@ -8,6 +8,7 @@ import { findOrCreateCompany } from "@/lib/companies";
 import { findDuplicateApplication } from "@/lib/duplicates";
 import { formatWebJobDescription, getWebJob } from "@/lib/web-jobs";
 import { applyProfileDefaults } from "@/lib/profile-defaults";
+import { salaryFieldsFromForm } from "@/lib/salary";
 
 export async function saveWebJob(slug: string) {
   const user = await requireUser();
@@ -61,7 +62,7 @@ export async function saveWebJob(slug: string) {
       jobUrl: job.applyUrl || null,
       source: "COMPANY_SITE",
       location: job.location,
-      salaryNotes: job.salaryNotes,
+      ...salaryFieldsFromForm({ salaryNotes: job.salaryNotes }),
       employmentType: job.employmentType,
       workplace: job.workplace,
       noticePeriod: defaults.noticePeriod,

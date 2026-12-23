@@ -8,6 +8,8 @@ export function applicationCompleteness(input: {
   jobUrl: string | null;
   location: string | null;
   salaryNotes: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
   workplace: string | null;
   description: string | null;
   contactsCount: number;
@@ -22,7 +24,11 @@ export function applicationCompleteness(input: {
   const items: CompletenessItem[] = [
     { id: "jobUrl", label: "Job posting link", done: Boolean(input.jobUrl?.trim()) },
     { id: "location", label: "Location", done: Boolean(input.location?.trim()) },
-    { id: "salary", label: "Salary", done: Boolean(input.salaryNotes?.trim()) },
+    {
+      id: "salary",
+      label: "Salary",
+      done: Boolean(input.salaryNotes?.trim()) || input.salaryMin != null || input.salaryMax != null,
+    },
     { id: "workplace", label: "Workplace", done: Boolean(input.workplace) },
     { id: "role", label: "Job and role details", done: Boolean(input.description?.trim()) },
     { id: "contact", label: "Linked contact", done: input.contactsCount > 0 },

@@ -231,6 +231,9 @@ model Application {
   source          ApplicationSource?
   location        String?
   salaryNotes     String?
+  salaryMin       Int?
+  salaryMax       Int?
+  salaryExpected  Int?
   employmentType  EmploymentType?
   workplace       Workplace?
   noticePeriod    String?
@@ -238,8 +241,10 @@ model Application {
   rightToWork     Boolean?
   commute         String?
   offerSalary     String?
+  offerSalaryAmount Int?
   offerNotes      String?           @db.Text
   offerDeadline   DateTime?
+  assessmentDeadline DateTime?
   coverLetter     String?           @db.Text
   rejectionReason String?
   status          ApplicationStatus @default(SAVED)
@@ -392,6 +397,8 @@ model Reminder {
   done          Boolean   @default(false)
   applicationId String?
   contactId     String?
+  sourceKind    String?
+  sourceId      String?
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
@@ -402,4 +409,5 @@ model Reminder {
 
   @@index([userId])
   @@index([userId, dueAt])
+  @@index([userId, sourceKind, sourceId])
 }

@@ -24,6 +24,7 @@ import { matchSkills } from "@/lib/tech";
 import { APPLICATION_SOURCE_LABELS } from "@/lib/application-source";
 import { draftFollowUpEmail, draftThankYouEmail } from "@/lib/outreach-draft";
 import { OutreachDrafts } from "@/components/outreach-drafts";
+import { AttachDocumentForm } from "@/components/attach-document-form";
 
 export default async function ApplicationDetailPage({
   params,
@@ -50,7 +51,7 @@ export default async function ApplicationDetailPage({
 
   if (!application) notFound();
 
-  const [resumes, templates, contacts, profile, account] = await Promise.all([
+  const [resumes, templates, contacts, profile, account, libraryDocuments] = await Promise.all([
     prisma.resumeVersion.findMany({
       where: { userId: user.id },
       orderBy: { updatedAt: "desc" },
@@ -73,6 +74,11 @@ export default async function ApplicationDetailPage({
     prisma.user.findUnique({
       where: { id: user.id },
       select: { name: true },
+    }),
+    prisma.document.findMany({
+      where: { userId: user.id, applicationId: null },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, originalName: true, kind: true },
     }),
   ]);
   const skills = profile?.skills ?? [];
@@ -120,6 +126,11 @@ export default async function ApplicationDetailPage({
         {application.source && (
           <Badge variant="outline">{APPLICATION_SOURCE_LABELS[application.source]}</Badge>
         )}
+        {application.assessmentDeadline && (
+          <Badge variant="outline">
+            Assessment {formatUkDateTime(application.assessmentDeadline)}
+          </Badge>
+        )}
         <StatusForm
           applicationId={application.id}
           status={application.status}
@@ -143,6 +154,8 @@ export default async function ApplicationDetailPage({
         jobUrl={application.jobUrl}
         location={application.location}
         salaryNotes={application.salaryNotes}
+        salaryMin={application.salaryMin}
+        salaryMax={application.salaryMax}
         workplace={application.workplace}
         description={application.description}
         contactsCount={application.contacts.length}
@@ -158,6 +171,8 @@ export default async function ApplicationDetailPage({
       <ApplicationJobRole
         location={application.location}
         salaryNotes={application.salaryNotes}
+        salaryMin={application.salaryMin}
+        salaryMax={application.salaryMax}
         employmentType={application.employmentType}
         workplace={application.workplace}
         jobUrl={application.jobUrl}
@@ -182,6 +197,9 @@ export default async function ApplicationDetailPage({
               source: application.source ?? "",
               location: application.location ?? "",
               salaryNotes: application.salaryNotes ?? "",
+              salaryMin: application.salaryMin ? String(application.salaryMin) : "",
+              salaryMax: application.salaryMax ? String(application.salaryMax) : "",
+              salaryExpected: application.salaryExpected ? String(application.salaryExpected) : "",
               employmentType: application.employmentType ?? "",
               workplace: application.workplace ?? "",
               noticePeriod: application.noticePeriod ?? "",
@@ -190,8 +208,12 @@ export default async function ApplicationDetailPage({
                 application.rightToWork == null ? "" : application.rightToWork ? "true" : "false",
               commute: application.commute ?? "",
               offerSalary: application.offerSalary ?? "",
+              offerSalaryAmount: application.offerSalaryAmount
+                ? String(application.offerSalaryAmount)
+                : "",
               offerNotes: application.offerNotes ?? "",
               offerDeadline: toDatetimeLocal(application.offerDeadline),
+              assessmentDeadline: toDatetimeLocal(application.assessmentDeadline),
               coverLetter: application.coverLetter ?? "",
               rejectionReason: application.rejectionReason ?? "",
               resumeVersionId: application.resumeVersionId ?? "",
@@ -312,6 +334,7 @@ export default async function ApplicationDetailPage({
         </CardHeader>
         <CardContent className="space-y-4">
           <DocumentList documents={application.documents} />
+          <AttachDocumentForm applicationId={application.id} documents={libraryDocuments} />
           <DocumentForm applicationId={application.id} defaultKind="COVER_LETTER" />
         </CardContent>
       </Card>

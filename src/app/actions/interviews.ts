@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
+import { syncInterviewReminder } from "@/lib/auto-reminders";
 
 const interviewSchema = z.object({
   applicationId: z.string().min(1),
@@ -43,10 +44,11 @@ export async function createInterview(formData: FormData) {
 
   const app = await prisma.application.findFirst({
     where: { id: parsed.data.applicationId, userId: user.id },
+    include: { company: true },
   });
   if (!app) return { error: "Application not found." };
 
-  await prisma.interview.create({
+  const interview = await prisma.interview.create({
     data: {
       applicationId: parsed.data.applicationId,
       scheduledAt: new Date(parsed.data.scheduledAt),
@@ -55,10 +57,20 @@ export async function createInterview(formData: FormData) {
     },
   });
 
+  await syncInterviewReminder({
+    userId: user.id,
+    applicationId: app.id,
+    interviewId: interview.id,
+    title: app.title,
+    companyName: app.company.name,
+    scheduledAt: interview.scheduledAt,
+  });
+
   revalidatePath(`/applications/${parsed.data.applicationId}`);
   revalidatePath("/dashboard");
   revalidatePath("/today");
   revalidatePath("/calendar");
+  revalidatePath("/reminders");
   revalidatePath("/goals");
   return { success: true };
 }
@@ -75,7 +87,7 @@ export async function updateInterview(id: string, formData: FormData) {
   });
   if (!parsed.success) return { error: "Scheduled time is required." };
 
-  await prisma.interview.update({
+  const interview = await prisma.interview.update({
     where: { id },
     data: {
       scheduledAt: new Date(parsed.data.scheduledAt),
@@ -84,10 +96,26 @@ export async function updateInterview(id: string, formData: FormData) {
     },
   });
 
+  const application = await prisma.application.findFirst({
+    where: { id: existing.applicationId, userId: user.id },
+    include: { company: true },
+  });
+  if (application) {
+    await syncInterviewReminder({
+      userId: user.id,
+      applicationId: application.id,
+      interviewId: interview.id,
+      title: application.title,
+      companyName: application.company.name,
+      scheduledAt: interview.scheduledAt,
+    });
+  }
+
   revalidatePath(`/applications/${existing.applicationId}`);
   revalidatePath("/dashboard");
   revalidatePath("/today");
   revalidatePath("/calendar");
+  revalidatePath("/reminders");
   revalidatePath("/goals");
   return { success: true };
 }
@@ -130,11 +158,15 @@ export async function deleteInterview(id: string) {
   const existing = await getOwnedInterview(user.id, id);
   if (!existing) return { error: "Interview not found." };
 
+  await prisma.reminder.deleteMany({
+    where: { userId: user.id, sourceKind: "INTERVIEW", sourceId: id },
+  });
   await prisma.interview.delete({ where: { id } });
   revalidatePath(`/applications/${existing.applicationId}`);
   revalidatePath("/dashboard");
   revalidatePath("/today");
   revalidatePath("/calendar");
+  revalidatePath("/reminders");
   revalidatePath("/goals");
   return { success: true };
 }

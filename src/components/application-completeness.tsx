@@ -5,6 +5,8 @@ type ApplicationCompletenessProps = {
   jobUrl: string | null;
   location: string | null;
   salaryNotes: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
   workplace: string | null;
   description: string | null;
   contactsCount: number;

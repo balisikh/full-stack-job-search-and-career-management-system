@@ -42,6 +42,9 @@ type ApplicationFormProps = {
     source?: ApplicationSource | "";
     location?: string;
     salaryNotes?: string;
+    salaryMin?: string;
+    salaryMax?: string;
+    salaryExpected?: string;
     employmentType?: EmploymentType | "";
     workplace?: Workplace | "";
     noticePeriod?: string;
@@ -49,8 +52,10 @@ type ApplicationFormProps = {
     rightToWork?: "" | "true" | "false";
     commute?: string;
     offerSalary?: string;
+    offerSalaryAmount?: string;
     offerNotes?: string;
     offerDeadline?: string;
+    assessmentDeadline?: string;
     coverLetter?: string;
     rejectionReason?: string;
     resumeVersionId?: string;
@@ -228,6 +233,38 @@ export function ApplicationForm({
             onChange={(e) => setSalaryNotes(e.target.value)}
           />
         </FormRow>
+        <div className="grid gap-4 md:grid-cols-3">
+          <FormRow label="Salary minimum" id="salaryMin">
+            <Input
+              id="salaryMin"
+              name="salaryMin"
+              type="number"
+              min={0}
+              placeholder="70000"
+              defaultValue={defaults?.salaryMin ?? ""}
+            />
+          </FormRow>
+          <FormRow label="Salary maximum" id="salaryMax">
+            <Input
+              id="salaryMax"
+              name="salaryMax"
+              type="number"
+              min={0}
+              placeholder="85000"
+              defaultValue={defaults?.salaryMax ?? ""}
+            />
+          </FormRow>
+          <FormRow label="Expected salary" id="salaryExpected">
+            <Input
+              id="salaryExpected"
+              name="salaryExpected"
+              type="number"
+              min={0}
+              placeholder="80000"
+              defaultValue={defaults?.salaryExpected ?? ""}
+            />
+          </FormRow>
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="employmentType">Employment type</Label>
@@ -318,12 +355,30 @@ export function ApplicationForm({
             defaultValue={defaults?.offerSalary ?? ""}
           />
         </FormRow>
+        <FormRow label="Offer salary amount" id="offerSalaryAmount">
+          <Input
+            id="offerSalaryAmount"
+            name="offerSalaryAmount"
+            type="number"
+            min={0}
+            placeholder="85000"
+            defaultValue={defaults?.offerSalaryAmount ?? ""}
+          />
+        </FormRow>
         <FormRow label="Offer deadline" id="offerDeadline">
           <Input
             id="offerDeadline"
             name="offerDeadline"
             type="datetime-local"
             defaultValue={defaults?.offerDeadline ?? ""}
+          />
+        </FormRow>
+        <FormRow label="Assessment deadline" id="assessmentDeadline">
+          <Input
+            id="assessmentDeadline"
+            name="assessmentDeadline"
+            type="datetime-local"
+            defaultValue={defaults?.assessmentDeadline ?? ""}
           />
         </FormRow>
         <FormRow label="Offer notes" id="offerNotes">

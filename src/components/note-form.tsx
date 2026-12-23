@@ -8,8 +8,17 @@ import { Textarea } from "@/components/ui/textarea";
 
 type Result = { error?: string; success?: boolean } | null;
 
-export function NoteForm({ applicationId }: { applicationId: string }) {
+export function NoteForm({
+  applicationId,
+  companyId,
+  contactId,
+}: {
+  applicationId?: string;
+  companyId?: string;
+  contactId?: string;
+}) {
   const formRef = useRef<HTMLFormElement>(null);
+  const fieldId = `note-${applicationId ?? companyId ?? contactId ?? "new"}`;
   const [state, formAction, pending] = useActionState<Result, FormData>(
     async (_prev, formData) => {
       const result = await createNote(formData);
@@ -21,10 +30,12 @@ export function NoteForm({ applicationId }: { applicationId: string }) {
 
   return (
     <form ref={formRef} action={formAction} className="space-y-3 border-t pt-4">
-      <input type="hidden" name="applicationId" value={applicationId} />
+      {applicationId && <input type="hidden" name="applicationId" value={applicationId} />}
+      {companyId && <input type="hidden" name="companyId" value={companyId} />}
+      {contactId && <input type="hidden" name="contactId" value={contactId} />}
       <div className="space-y-2">
-        <Label htmlFor="body">Add note</Label>
-        <Textarea id="body" name="body" rows={3} required />
+        <Label htmlFor={fieldId}>Add note</Label>
+        <Textarea id={fieldId} name="body" rows={3} required />
       </div>
       {state?.error && (
         <p role="alert" className="text-sm text-destructive">
