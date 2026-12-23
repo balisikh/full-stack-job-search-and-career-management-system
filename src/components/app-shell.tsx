@@ -20,13 +20,25 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+      <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75 print:hidden">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-nowrap">
           <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5">
             <Image src="/logo.svg" alt="" width={32} height={32} priority />
             <span className="text-base font-semibold tracking-tight">Career Compass</span>
           </Link>
           <AppNav overdueCount={overdueCount} />
+          <form action="/search" role="search" className="order-last w-full lg:order-none lg:w-52">
+            <label htmlFor="global-q" className="sr-only">
+              Search everything
+            </label>
+            <input
+              id="global-q"
+              name="q"
+              type="search"
+              placeholder="Search everything"
+              className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm"
+            />
+          </form>
           <div className="ml-auto flex shrink-0 items-center gap-3">
             <ThemeToggle />
             {name && (

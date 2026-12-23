@@ -13,6 +13,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatUkDateTime, toDatetimeLocal } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import {
+  CONTACT_FOLLOW_VIEWS,
+  contactFollowUpBucket,
+  contactFollowUpWhere,
+  type ContactFollowView,
+} from "@/lib/follow-up-view";
+import { Badge } from "@/components/ui/badge";
+
+function contactsHref(q: string, follow: ContactFollowView) {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (follow !== "all") params.set("follow", follow);
+  const query = params.toString();
+  return query ? `/contacts?${query}` : "/contacts";
+}
 
 export default async function ContactsPage({
   searchParams,
@@ -20,11 +35,14 @@ export default async function ContactsPage({
   const user = await requireUser();
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim() : "";
+  const follow = CONTACT_FOLLOW_VIEWS.find((value) => value === params.follow) ?? "all";
+  const now = new Date();
 
   const [contacts, companies] = await Promise.all([
     prisma.contact.findMany({
       where: {
         userId: user.id,
+        ...contactFollowUpWhere(follow, now),
         ...(q && {
           OR: [
             { name: { contains: q, mode: "insensitive" as const } },
@@ -80,6 +98,7 @@ export default async function ContactsPage({
       </div>
 
       <form role="search" className="flex flex-wrap items-end gap-3">
+        {follow !== "all" ? <input type="hidden" name="follow" value={follow} /> : null}
         <div className="min-w-56 flex-1 space-y-1.5">
           <Label htmlFor="q">Search contacts</Label>
           <Input
@@ -91,23 +110,46 @@ export default async function ContactsPage({
           />
         </div>
         <Button type="submit">Search</Button>
-        {q && (
+        {(q || follow !== "all") && (
           <Link href="/contacts" className={buttonVariants({ variant: "ghost" })}>
             Clear
           </Link>
         )}
       </form>
 
+      <div className="flex flex-wrap gap-1.5" aria-label="Filter contact follow-ups">
+        {(
+          [
+            ["all", "All"],
+            ["due", "Due today"],
+            ["overdue", "Overdue"],
+            ["none", "No date set"],
+          ] as const
+        ).map(([value, label]) => (
+          <Link
+            key={value}
+            href={contactsHref(q, value)}
+            aria-current={follow === value ? "true" : undefined}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              follow === value ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
+            )}
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
+
       {contacts.length === 0 ? (
         <EmptyState
-          title={q ? "No matching contacts" : "No contacts yet"}
+          title={q || follow !== "all" ? "No matching contacts" : "No contacts yet"}
           description={
-            q
-              ? "Clear the search or add a recruiter, hiring manager, or referral."
+            q || follow !== "all"
+              ? "Clear the search or filter to see other contacts."
               : "Add a recruiter or hiring manager so follow-ups stay attached to a person."
           }
-          actionHref={q ? "/contacts" : undefined}
-          actionLabel={q ? "Clear search" : undefined}
+          actionHref={q || follow !== "all" ? "/contacts" : undefined}
+          actionLabel={q || follow !== "all" ? "Show all contacts" : undefined}
         />
       ) : (
         <ul className="grid gap-4">
@@ -134,6 +176,17 @@ export default async function ContactsPage({
                     Next follow-up:{" "}
                     {contact.nextFollowUpAt ? formatUkDateTime(contact.nextFollowUpAt) : "Not set"}
                   </p>
+                  {(() => {
+                    const bucket = contactFollowUpBucket(contact.nextFollowUpAt, now);
+                    if (bucket === "later") return null;
+                    return (
+                      <p className="mt-1">
+                        <Badge variant={bucket === "overdue" ? "destructive" : "secondary"}>
+                          {bucket === "overdue" ? "Overdue" : bucket === "due" ? "Due today" : "No date set"}
+                        </Badge>
+                      </p>
+                    );
+                  })()}
                   {contact.applications.length > 0 && (
                     <p className="mt-1 text-sm">
                       Roles:{" "}

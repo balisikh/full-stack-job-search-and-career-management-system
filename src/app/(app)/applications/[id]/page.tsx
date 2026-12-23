@@ -108,6 +108,12 @@ export default async function ApplicationDetailPage({
             >
               Interview prep
             </Link>
+            <Link
+              href={`/applications/${id}/pack`}
+              className="inline-flex h-8 items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted"
+            >
+              Interview pack
+            </Link>
             <ConfirmDeleteButton
               action={deleteApplication.bind(null, id)}
               confirmMessage={`Delete ${application.title}? This cannot be undone.`}

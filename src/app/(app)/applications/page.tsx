@@ -152,6 +152,12 @@ export default async function ApplicationsPage({
               Export CSV
             </a>
             <Link
+              href="/compare"
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              Compare
+            </Link>
+            <Link
               href="/applications/new"
               className={cn(buttonVariants({ variant: "default" }))}
             >

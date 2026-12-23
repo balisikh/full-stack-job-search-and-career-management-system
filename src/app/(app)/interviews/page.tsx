@@ -65,6 +65,11 @@ export default async function InterviewsPage({
       <PageHeading
         title="Interviews"
         description="Upcoming interviews, past conversations, and debriefs still to write."
+        actions={
+          <a href="/api/interviews/export" className={cn(buttonVariants({ variant: "outline" }))}>
+            Export CSV
+          </a>
+        }
       />
 
       <form role="search" className="flex flex-wrap items-end gap-3">

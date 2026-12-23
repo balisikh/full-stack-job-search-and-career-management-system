@@ -57,12 +57,20 @@ export default async function InterviewPrepPage({
         title={`Prep: ${application.title}`}
         description={`${application.company.name} · interview pack`}
         actions={
-          <Link
-            href={`/applications/${application.id}`}
-            className={cn(buttonVariants({ variant: "outline" }))}
-          >
-            Back to application
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/applications/${application.id}/pack`}
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              Interview pack
+            </Link>
+            <Link
+              href={`/applications/${application.id}`}
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              Back to application
+            </Link>
+          </div>
         }
       />
 
